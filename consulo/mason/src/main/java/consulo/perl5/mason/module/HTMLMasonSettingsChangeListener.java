@@ -6,7 +6,7 @@ import consulo.annotation.component.TopicImpl;
 import consulo.application.WriteAction;
 import consulo.fileEditor.EditorNotifications;
 // TODO consulo: no public API to fire file types change, FileTypeManagerEx is a qualified export
-import consulo.ide.impl.idea.openapi.fileTypes.impl.FileTypeManagerImpl;
+import consulo.ide.impl.idea.openapi.fileTypes.impl.IdeFileTypeManagerImpl;
 import consulo.language.file.FileTypeManager;
 import consulo.module.Module;
 import consulo.perl5.core.module.PerlFrameworkSettingsListener;
@@ -36,7 +36,7 @@ public final class HTMLMasonSettingsChangeListener extends PerlFrameworkSettings
         isChanged(settingsBefore, settingsAfter, HTMLMasonSettings::getDefaultHandlerName) ||
         isChanged(settingsBefore, settingsAfter, HTMLMasonSettings::getSubstitutedExtensions) ||
         isChanged(settingsBefore, settingsAfter, HTMLMasonSettings::getCustomTags)) {
-      WriteAction.run(() -> ((FileTypeManagerImpl)FileTypeManager.getInstance()).fireFileTypesChanged());
+      WriteAction.run(() -> ((IdeFileTypeManagerImpl)FileTypeManager.getInstance()).fireFileTypesChanged());
     }
   }
 }
