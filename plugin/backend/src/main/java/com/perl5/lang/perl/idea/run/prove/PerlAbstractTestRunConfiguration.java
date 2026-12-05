@@ -23,7 +23,9 @@ import consulo.execution.configuration.LegacyRunConfigurationConverter;
 import consulo.execution.configuration.RunConfigurationOptions;
 import consulo.execution.configuration.fragment.RunConfigurationFragment;
 import consulo.execution.test.sm.SMTestRunnerConnectionUtil;
-import consulo.execution.test.sm.ui.SMTRunnerConsoleView;
+import consulo.execution.test.sm.ui.BaseSMTRunnerConsoleView;
+import consulo.execution.test.sm.ui.SMTRunnerConsoleViewFactory;
+import consulo.execution.ui.console.Filter;
 import consulo.execution.ui.console.ConsoleView;
 import consulo.application.ApplicationManager;
 import consulo.logging.Logger;
@@ -34,7 +36,7 @@ import consulo.virtualFileSystem.VirtualFile;
 import consulo.util.collection.ContainerUtil;
 import com.perl5.PerlBundle;
 import com.perl5.lang.perl.idea.execution.PerlCommandLine;
-import com.perl5.lang.perl.idea.execution.PerlTerminalExecutionConsole;
+import com.perl5.lang.perl.idea.execution.filters.PerlConsoleFilterProvider;
 import com.perl5.lang.perl.idea.run.GenericPerlRunConfiguration;
 import com.perl5.lang.perl.idea.run.PerlRunProfileState;
 import com.perl5.lang.perl.idea.sdk.host.PerlHostData;
@@ -156,11 +158,15 @@ public abstract class PerlAbstractTestRunConfiguration extends GenericPerlRunCon
     PerlSMTRunnerConsoleProperties consoleProperties =
       new PerlSMTRunnerConsoleProperties(this, getFrameworkName(), runProfileState.getEnvironment().getExecutor());
     String splitterPropertyName = SMTestRunnerConnectionUtil.getSplitterPropertyName(getFrameworkName());
-    var project = getProject();
-    SMTRunnerConsoleView consoleView = new PerlSMTRunnerConsoleView(consoleProperties, splitterPropertyName)
-      .withHostData(getEffectiveHostData());
+    BaseSMTRunnerConsoleView consoleView =
+      SMTRunnerConsoleViewFactory.getInstance().createConsoleView(consoleProperties, splitterPropertyName);
     ApplicationManager.getApplication().invokeAndWait(() -> SMTestRunnerConnectionUtil.initConsoleView(consoleView, getFrameworkName()));
-    PerlTerminalExecutionConsole.updatePredefinedFiltersLater(project, consoleView);
+    // consulo: the test console is created by the platform for the frontend in use, so the host data of the run goes to the
+    //  Perl filters directly instead of through a console subclass
+    PerlHostData<?, ?> hostData = getEffectiveHostData();
+    for (Filter filter : PerlConsoleFilterProvider.createFilters(getProject(), () -> hostData)) {
+      consoleView.addMessageFilter(filter);
+    }
     return consoleView;
   }
 

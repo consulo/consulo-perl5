@@ -33,7 +33,7 @@ public class PerlConsoleFilterProvider extends ConsoleDependentFilterProvider {
     return consoleView instanceof PerlHostDataProvider hostDataProvider ? createFilters(project, hostDataProvider) : Filter.EMPTY_ARRAY;
   }
 
-  private Filter @NotNull [] createFilters(@NotNull Project project, PerlHostDataProvider hostDataProvider) {
+  public static Filter @NotNull [] createFilters(@NotNull Project project, @NotNull PerlHostDataProvider hostDataProvider) {
     return new Filter[]{
       new PerlConsoleFileLinkFilter(project, hostDataProvider),
       new PerlAbsolutePathConsoleFilter(project, hostDataProvider)

@@ -73,7 +73,7 @@ import com.perl5.lang.perl.idea.project.PerlNamesCache;
 import com.perl5.lang.perl.idea.project.PerlProjectDirectoriesConfigurator;
 import com.perl5.lang.perl.idea.project.PerlProjectManager;
 import com.perl5.lang.perl.idea.run.GenericPerlRunConfiguration;
-import com.perl5.lang.perl.idea.run.prove.PerlSMTRunnerConsoleView;
+import com.intellij.execution.testframework.sm.runner.ui.SMTRunnerConsoleView;
 import com.perl5.lang.perl.idea.run.prove.PerlTestRunConfiguration;
 import com.perl5.lang.perl.idea.sdk.PerlSdkAdditionalData;
 import com.perl5.lang.perl.idea.sdk.host.PerlHostData;
@@ -442,8 +442,8 @@ public abstract class PerlPlatformTestCase extends HeavyPlatformTestCase {
 
   protected void checkTestRunResultsWithFile(RunContentDescriptor contentDescriptor) {
     ExecutionConsole executionConsole = contentDescriptor.getExecutionConsole();
-    assertInstanceOf(executionConsole, PerlSMTRunnerConsoleView.class);
-    SMTestRunnerResultsForm resultsViewer = ((PerlSMTRunnerConsoleView)executionConsole).getResultsViewer();
+    assertInstanceOf(executionConsole, SMTRunnerConsoleView.class);
+    SMTestRunnerResultsForm resultsViewer = ((SMTRunnerConsoleView)executionConsole).getResultsViewer();
     TestTreeView testTreeView = resultsViewer.getTreeView();
     assertNotNull(testTreeView);
     Promise<?> promise = TreeUtil.promiseExpandAll(testTreeView);
