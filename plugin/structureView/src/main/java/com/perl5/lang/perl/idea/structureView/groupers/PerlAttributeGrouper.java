@@ -27,7 +27,7 @@ import consulo.fileEditor.structureView.tree.ActionPresentation;
 import consulo.fileEditor.structureView.tree.Group;
 import consulo.fileEditor.structureView.tree.Grouper;
 import consulo.fileEditor.structureView.tree.TreeElement;
-import consulo.ide.impl.idea.ide.util.treeView.smartTree.GroupWrapper;
+import consulo.project.ui.view.tree.smartTree.GroupWrapper;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiElementNavigationItem;
 import consulo.language.psi.PsiFile;
