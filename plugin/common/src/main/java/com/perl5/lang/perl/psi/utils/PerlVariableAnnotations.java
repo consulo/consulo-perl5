@@ -13,27 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.utils;
 
-import consulo.language.psi.PsiElement;
-import consulo.application.util.CachedValue;
-import consulo.application.util.CachedValueProvider;
-import consulo.application.util.ParameterizedCachedValueProvider;
-import consulo.language.psi.util.LanguageCachedValueUtil;
-import consulo.util.dataholder.Key;
-import consulo.language.psi.PsiModificationTracker;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.psi.PsiUtilCore;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
 import com.perl5.lang.perl.idea.codeInsight.typeInference.value.PerlValue;
 import com.perl5.lang.perl.lexer.PerlTokenSetsEx;
 import com.perl5.lang.perl.parser.PerlElementTypesGenerated;
 import com.perl5.lang.perl.psi.*;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.application.util.CachedValue;
+import consulo.application.util.CachedValueProvider;
+import consulo.application.util.ParameterizedCachedValueProvider;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiModificationTracker;
+import consulo.language.psi.PsiUtilCore;
+import consulo.language.psi.util.LanguageCachedValueUtil;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.dataholder.Key;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.idea.codeInsight.typeInference.value.PerlValues.UNKNOWN_VALUE;
 
@@ -184,8 +184,9 @@ public class PerlVariableAnnotations {
   /**
    * Processes variable declarations to which {@code typeAnnotation} may belong
    */
+  @RequiredReadAction
   public static boolean processPotentialTargets(@NotNull PerlAnnotationType typeAnnotation,
-                                                @NotNull Processor<? super PerlVariableDeclarationElement> declarationElementProcessor) {
+                                                @NotNull Predicate<? super PerlVariableDeclarationElement> declarationElementProcessor) {
     PsiElement run = typeAnnotation.getAnnotationContainer();
     while (run != null && PerlTokenSetsEx.getWHITE_SPACE_AND_REAL_COMMENTS().contains(PsiUtilCore.getElementType(run))) {
       run = run.getNextSibling();
@@ -208,7 +209,7 @@ public class PerlVariableAnnotations {
     var visitor = new PerlRecursiveVisitor() {
       @Override
       public void visitVariableDeclarationElement(@NotNull PsiPerlVariableDeclarationElement o) {
-        if (!declarationElementProcessor.process(o)) {
+        if (!declarationElementProcessor.test(o)) {
           stop();
         }
       }

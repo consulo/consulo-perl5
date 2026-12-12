@@ -13,16 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.codeInsight.typeInference.value;
 
-import consulo.language.psi.PsiNamedElement;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlExportDescriptor;
+import consulo.language.psi.PsiNamedElement;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * @see consulo.application.util.function.Processor
- */
 public interface PerlNamespaceItemProcessor<T extends PsiNamedElement> {
   /**
    * invoked for every defined or declared item

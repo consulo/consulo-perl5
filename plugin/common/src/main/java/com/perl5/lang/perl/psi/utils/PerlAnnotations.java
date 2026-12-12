@@ -13,32 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.utils;
 
-import consulo.language.psi.PsiComment;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiWhiteSpace;
-import consulo.language.ast.IElementType;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.psi.PsiUtilCore;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
 import com.perl5.lang.perl.idea.codeInsight.typeInference.value.PerlScalarValue;
 import com.perl5.lang.perl.idea.codeInsight.typeInference.value.PerlValue;
 import com.perl5.lang.perl.psi.*;
 import com.perl5.lang.perl.psi.references.PerlImplicitDeclarationsProvider;
 import com.perl5.lang.perl.util.PerlPackageUtilCore;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.ast.IElementType;
+import consulo.language.psi.*;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.util.collection.ContainerUtil;
 import org.jdom.Element;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.idea.codeInsight.typeInference.value.PerlValues.UNKNOWN_VALUE;
 import static com.perl5.lang.perl.parser.PerlElementTypesGenerated.*;
-
 
 public final class PerlAnnotations {
   private PerlAnnotations() {
@@ -137,8 +132,9 @@ public final class PerlAnnotations {
   /**
    * Checking the tree before the {@code element} and looking for annotations in code. Each annotation is processed by {@code annotationProcessor}
    */
+  @RequiredReadAction
   public static void processElementAnnotations(@NotNull PsiElement element,
-                                               @NotNull Processor<? super PerlAnnotation> annotationProcessor) {
+                                               @NotNull Predicate<? super PerlAnnotation> annotationProcessor) {
     if (element instanceof PsiFile) {
       return;
     }
@@ -167,7 +163,7 @@ public final class PerlAnnotations {
       if (run instanceof PerlAnnotationContainer annotationContainer) {
         PerlAnnotation annotation = annotationContainer.getAnnotation();
         if (annotation != null) {
-          if (!annotationProcessor.process(annotation)) {
+          if (!annotationProcessor.test(annotation)) {
             return;
           }
         }

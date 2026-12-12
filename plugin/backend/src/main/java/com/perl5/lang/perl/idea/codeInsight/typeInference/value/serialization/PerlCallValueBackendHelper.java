@@ -13,14 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.codeInsight.typeInference.value.serialization;
 
-import consulo.project.Project;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiNamedElement;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlExportDescriptor;
 import com.perl5.lang.perl.idea.codeInsight.typeInference.value.*;
 import com.perl5.lang.perl.idea.configuration.settings.PerlSharedSettings;
@@ -29,15 +23,19 @@ import com.perl5.lang.perl.psi.references.PerlImplicitDeclarationsService;
 import com.perl5.lang.perl.util.PerlNamespaceUtil;
 import com.perl5.lang.perl.util.PerlPackageUtil;
 import com.perl5.lang.perl.util.PerlPackageUtilCore;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiNamedElement;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.project.Project;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.util.PerlSubUtilCore.SUB_AUTOLOAD;
-
 
 public abstract class PerlCallValueBackendHelper<Val extends PerlCallValue> extends PerlParametrizedOperationValueBackendHelper<Val> {
   @Override
@@ -65,7 +63,7 @@ public abstract class PerlCallValueBackendHelper<Val extends PerlCallValue> exte
   @SuppressWarnings("UnusedReturnValue")
   public boolean processCallTargets(@NotNull Val callValue,
                                     @NotNull PsiElement contextElement,
-                                    @NotNull Processor<? super PsiNamedElement> processor) {
+                                    @NotNull Predicate<? super PsiNamedElement> processor) {
     Project project = contextElement.getProject();
     var searchScope = contextElement.getResolveScope();
     Set<String> subNames = callValue.getSubNameValue().resolve(contextElement).getSubNames();
@@ -77,14 +75,14 @@ public abstract class PerlCallValueBackendHelper<Val extends PerlCallValue> exte
   protected boolean processItemsInNamespace(@NotNull Project project,
                                             @NotNull GlobalSearchScope searchScope,
                                             @NotNull Set<String> subNames,
-                                            @NotNull Processor<? super PsiNamedElement> processor,
+                                            @NotNull Predicate<? super PsiNamedElement> processor,
                                             @NotNull String namespaceName,
                                             @NotNull ProcessingContext processingContext,
                                             @Nullable PsiElement contextElement) {
-    Processor<PsiNamedElement> processorWrapper = it -> {
+    Predicate<PsiNamedElement> processorWrapper = it -> {
       processingContext.setProcessBuiltIns(false);
       processingContext.setProcessAutoload(false);
-      return processor.process(it);
+      return processor.test(it);
     };
 
     GlobalSearchScope subsEffectiveScope = getEffectiveScope(project, searchScope, namespaceName, contextElement);
@@ -110,7 +108,7 @@ public abstract class PerlCallValueBackendHelper<Val extends PerlCallValue> exte
       processingContext.setProcessBuiltIns(false);
       for (String subName : subNames) {
         var coreSub = PerlImplicitDeclarationsService.getInstance(project).getCoreSub(subName);
-        if (coreSub != null && !processorWrapper.process(coreSub)) {
+        if (coreSub != null && !processorWrapper.test(coreSub)) {
           return false;
         }
       }
@@ -144,7 +142,7 @@ public abstract class PerlCallValueBackendHelper<Val extends PerlCallValue> exte
   protected boolean processExportDescriptorsItems(@NotNull Project project,
                                                   @NotNull GlobalSearchScope searchScope,
                                                   @NotNull Set<String> subNames,
-                                                  @NotNull Processor<? super PsiNamedElement> processorWrapper,
+                                                  @NotNull Predicate<? super PsiNamedElement> processorWrapper,
                                                   @NotNull Set<? extends PerlExportDescriptor> exportDescriptors) {
     for (PerlExportDescriptor exportDescriptor : exportDescriptors) {
       if (subNames.contains(exportDescriptor.getImportedName()) &&
@@ -174,7 +172,7 @@ public abstract class PerlCallValueBackendHelper<Val extends PerlCallValue> exte
                                              @Nullable PsiElement contextElement,
                                              @NotNull Set<String> namespaceNames,
                                              @NotNull Set<String> subNames,
-                                             @NotNull Processor<? super PsiNamedElement> processor);
+                                             @NotNull Predicate<? super PsiNamedElement> processor);
 
   /**
    * Processes all elements in all namespaces targeted by current call qualifying namespace. E.g. for `Foo::Bar->foo` processes
@@ -248,8 +246,8 @@ public abstract class PerlCallValueBackendHelper<Val extends PerlCallValue> exte
       project,
       effectiveScope,
       currentNamespaceName,
-      (PerlCallableElement t) -> processor.processItem(t))
-    ) {
+      processor::processItem
+    )) {
       return false;
     }
 

@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.findusages;
 
 import consulo.language.cacheBuilder.WordOccurrence;
 import consulo.language.cacheBuilder.WordsScanner;
 import consulo.language.psi.PsiFile;
-import consulo.application.util.function.Processor;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.function.Predicate;
+
 public interface PsiBasedWordScanner extends WordsScanner {
-  void processWordsUsingPsi(@NotNull PsiFile psiFile, @NotNull Processor<? super WordOccurrence> processor);
+  void processWordsUsingPsi(@NotNull PsiFile psiFile, @NotNull Predicate<? super WordOccurrence> processor);
 }

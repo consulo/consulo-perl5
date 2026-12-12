@@ -13,30 +13,28 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.annotation.component.ServiceImpl;
-import jakarta.inject.Singleton;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
 import com.perl5.lang.perl.psi.PerlFile;
 import com.perl5.lang.perl.psi.PerlNamespaceDefinitionElement;
 import com.perl5.lang.perl.psi.impl.PerlUseStatementElement;
 import com.perl5.lang.pod.parser.psi.PodFile;
 import com.perl5.lang.pod.parser.psi.util.PodFileUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.component.ServiceImpl;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
+import jakarta.inject.Singleton;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
 import static com.perl5.lang.perl.util.PerlCorePackages.CORE_PACKAGES_DEPRECATED;
-
 
 @ServiceImpl
 @Singleton
@@ -84,6 +82,7 @@ public final class PerlBackendPackageService implements PerlPackageService {
   }
 
   @Override
+  @RequiredReadAction
   public @Nullable String getFilePackageName(@NotNull PodFile podFile) {
     return PodFileUtil.getPackageName(podFile);
   }
@@ -95,6 +94,6 @@ public final class PerlBackendPackageService implements PerlPackageService {
              packageCanonicalName,
              project,
              searchScope,
-             (Processor<PerlNamespaceDefinitionElement>)it -> !it.isDeprecated());
+             it -> !it.isDeprecated());
   }
 }

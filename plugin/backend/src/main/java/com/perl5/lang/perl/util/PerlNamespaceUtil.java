@@ -16,13 +16,6 @@
 
 package com.perl5.lang.perl.util;
 
-import consulo.logging.Logger;
-import consulo.project.Project;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiReference;
-import consulo.language.psi.ResolveResult;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlExportDescriptor;
 import com.perl5.lang.perl.psi.PerlNamespaceDefinitionElement;
 import com.perl5.lang.perl.psi.PerlNamespaceElement;
@@ -34,9 +27,16 @@ import com.perl5.lang.perl.psi.stubs.imports.PerlUseStatementsIndex;
 import com.perl5.lang.perl.psi.stubs.namespaces.PerlLightNamespaceIndex;
 import com.perl5.lang.perl.psi.stubs.namespaces.PerlNamespaceIndex;
 import com.perl5.lang.perl.util.processors.PerlNamespaceEntityProcessor;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiReference;
+import consulo.language.psi.ResolveResult;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.logging.Logger;
+import consulo.project.Project;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 public final class PerlNamespaceUtil {
   public static final Logger LOG_STUBS = Logger.getInstance("#perl5.namespce.stubs");
@@ -73,7 +73,7 @@ public final class PerlNamespaceUtil {
     return result;
   }
 
-  private static @NotNull Processor<PerlUseStatementElement> createUseStatementsProcessor(@NotNull PerlNamespaceEntityProcessor<? super PerlExportDescriptor> processor,
+  private static @NotNull Predicate<PerlUseStatementElement> createUseStatementsProcessor(@NotNull PerlNamespaceEntityProcessor<? super PerlExportDescriptor> processor,
                                                                                           @NotNull PerlTimeLogger.Counter useStatementsCounter,
                                                                                           @NotNull PerlTimeLogger.Counter exportsCounter) {
     return it -> {
@@ -112,7 +112,7 @@ public final class PerlNamespaceUtil {
   /**
    * Searching project files for namespace definitions by specific package name
    *
-   * @see #processNamespaces(String, Project, GlobalSearchScope, Processor)
+   * @see #processNamespaces(String, Project, GlobalSearchScope, Predicate)
    */
   public static Collection<PerlNamespaceDefinitionElement> getNamespaceDefinitions(@NotNull Project project,
                                                                                    @NotNull GlobalSearchScope scope,
@@ -133,7 +133,7 @@ public final class PerlNamespaceUtil {
   public static boolean processNamespaces(@NotNull String packageName,
                                           @NotNull Project project,
                                           @NotNull GlobalSearchScope scope,
-                                          @NotNull Processor<? super PerlNamespaceDefinitionElement> processor) {
+                                          @NotNull Predicate<? super PerlNamespaceDefinitionElement> processor) {
     return PerlNamespaceIndex.getInstance().processElements(project, packageName, scope, processor) &&
            PerlLightNamespaceIndex.getInstance().processLightElements(project, packageName, scope, processor);
   }

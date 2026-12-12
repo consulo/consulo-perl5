@@ -13,24 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.utils;
 
-import consulo.language.controlFlow.ControlFlowUtil;
-import consulo.language.controlFlow.Instruction;
-import consulo.language.file.inject.VirtualFileWindow;
-import consulo.application.Application;
-import consulo.application.ApplicationManager;
-import consulo.logging.Logger;
-import consulo.application.progress.ProgressManager;
-import consulo.application.util.AtomicNotNullLazyValue;
-import consulo.virtualFileSystem.VirtualFile;
-
-import consulo.language.psi.resolve.PsiScopeProcessor;
-import consulo.language.psi.util.PsiCacheKey;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.psi.PsiUtilCore;
-import consulo.util.lang.function.PairProcessor;
 import com.perl5.lang.perl.extensions.PerlImplicitVariablesProvider;
 import com.perl5.lang.perl.idea.codeInsight.controlFlow.PerlAssignInstruction;
 import com.perl5.lang.perl.idea.codeInsight.controlFlow.PerlControlFlowBuilder;
@@ -44,23 +28,32 @@ import com.perl5.lang.perl.psi.impl.PerlBuiltInVariable;
 import com.perl5.lang.perl.psi.impl.PerlSubCallElement;
 import com.perl5.lang.perl.psi.properties.PerlLexicalScope;
 import com.perl5.lang.perl.psi.references.scopes.PerlVariableDeclarationSearcher;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.application.Application;
+import consulo.application.progress.ProgressManager;
+import consulo.application.util.AtomicNotNullLazyValue;
+import consulo.language.controlFlow.ControlFlowUtil;
+import consulo.language.controlFlow.Instruction;
+import consulo.language.file.inject.VirtualFileWindow;
+import consulo.language.psi.*;
+import consulo.language.psi.resolve.PsiScopeProcessor;
+import consulo.language.psi.resolve.ResolveState;
+import consulo.language.psi.util.PsiCacheKey;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.logging.Logger;
+import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.TestOnly;
 
 import java.util.Objects;
+import java.util.function.BiPredicate;
 
-import static consulo.language.controlFlow.ControlFlowUtil.Operation.CONTINUE;
-import static consulo.language.controlFlow.ControlFlowUtil.Operation.NEXT;
 import static com.perl5.lang.perl.idea.codeInsight.typeInference.value.PerlValues.UNKNOWN_VALUE;
 import static com.perl5.lang.perl.idea.codeInsight.typeInference.value.PerlValues.UNKNOWN_VALUE_PROVIDER;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiPolyVariantReference;
-import consulo.language.psi.PsiReference;
-import consulo.language.psi.ResolveResult;
-import consulo.language.psi.resolve.ResolveState;
+import static consulo.language.controlFlow.ControlFlowUtil.Operation.CONTINUE;
+import static consulo.language.controlFlow.ControlFlowUtil.Operation.NEXT;
 
 
 public final class PerlResolveUtilCore {
@@ -97,6 +90,7 @@ public final class PerlResolveUtilCore {
     return true;
   }
 
+  @RequiredReadAction
   public static boolean processChildren(@NotNull PsiElement element,
                                         @NotNull PsiScopeProcessor processor,
                                         @NotNull ResolveState resolveState,
@@ -147,8 +141,9 @@ public final class PerlResolveUtilCore {
   /**
    * Processing all targets of all references of all {@code sourceElements}
    */
+  @RequiredReadAction
   @SuppressWarnings("UnusedReturnValue")
-  public static boolean processResolveTargets(@NotNull PairProcessor<? super PsiElement, ? super PsiReference> processor,
+  public static boolean processResolveTargets(@NotNull BiPredicate<? super PsiElement, ? super PsiReference> processor,
                                               PsiElement... sourceElements) {
     if (sourceElements == null) {
       return true;
@@ -167,7 +162,8 @@ public final class PerlResolveUtilCore {
   /**
    * Processing target elements of {@code references}
    */
-  public static boolean processResolveTargets(@NotNull PairProcessor<? super PsiElement, ? super PsiReference> processor,
+  @RequiredReadAction
+  public static boolean processResolveTargets(@NotNull BiPredicate<? super PsiElement, ? super PsiReference> processor,
                                               @Nullable PsiReference... references) {
     if (references == null) {
       return true;
@@ -177,14 +173,14 @@ public final class PerlResolveUtilCore {
       if (reference instanceof PsiPolyVariantReference polyVariantReference) {
         for (ResolveResult resolveResult : polyVariantReference.multiResolve(false)) {
           PsiElement targetElement = resolveResult.getElement();
-          if (targetElement != null && !processor.process(targetElement, reference)) {
+          if (targetElement != null && !processor.test(targetElement, reference)) {
             return false;
           }
         }
       }
       else if (reference != null) {
         PsiElement targetElement = reference.resolve();
-        if (targetElement != null && !processor.process(targetElement, reference)) {
+        if (targetElement != null && !processor.test(targetElement, reference)) {
           return false;
         }
       }
@@ -199,6 +195,7 @@ public final class PerlResolveUtilCore {
    * @see PerlControlFlowBuilder
    * @see PerlValue
    */
+  @RequiredReadAction
   public static @NotNull PerlValue inferVariableValue(@NotNull PerlVariable variable) {
     var currentDepth = INFERENCE_DEPTH.get();
     if(currentDepth[0] >= MAX_INFERENCE_DEPTH){
@@ -250,6 +247,7 @@ public final class PerlResolveUtilCore {
    * @return a value of found variable or {@link PerlValues#UNKNOWN_VALUE}
    * @see PerlControlFlowBuilder#getControlFlowScope(consulo.language.psi.PsiElement)
    */
+  @RequiredReadAction
   private static @NotNull TypeInferringContext getValueFromControlFlow(@NotNull TypeInferringContext inferringContext) {
     var element = inferringContext.getContextElement();
     PsiElement controlFlowScope = PerlControlFlowBuilder.getControlFlowScope(element);
@@ -281,6 +279,7 @@ public final class PerlResolveUtilCore {
     return inferringContext;
   }
 
+  @RequiredReadAction
   private static void noElementInstructionError(@NotNull PsiElement element, @NotNull PsiElement controlFlowScope) {
     String message = "Unable to find an instruction for " +
                      element.getClass() + "; " +
@@ -289,7 +288,7 @@ public final class PerlResolveUtilCore {
                      PsiUtilCore.getVirtualFile(element) + "; " +
                      controlFlowScope.getClass() + "; " +
                      PerlPsiUtil.dumpHierarchy(element);
-    Application application = ApplicationManager.getApplication();
+    Application application = Application.get();
     if (!SUPPRESS_ERRORS && (application.isUnitTestMode() || application.isInternal())) {
       LOG.error(message);
     }
@@ -298,6 +297,7 @@ public final class PerlResolveUtilCore {
     }
   }
 
+  @RequiredReadAction
   private static void noControlFlowScopeError(@NotNull PsiElement element) {
     VirtualFile virtualFile = PsiUtilCore.getVirtualFile(element);
     if (!(element instanceof PsiFile) || !(virtualFile instanceof VirtualFileWindow)) {
@@ -311,6 +311,7 @@ public final class PerlResolveUtilCore {
     }
   }
 
+  @RequiredReadAction
   private static @NotNull ControlFlowUtil.Operation processAccessInstruction(@NotNull TypeInferringContext inferringContext,
                                                                              @NotNull Instruction currentInstruction) {
     PsiElement instructionElement = currentInstruction.getElement();
@@ -428,6 +429,7 @@ public final class PerlResolveUtilCore {
    * @return true iff {@code reference} is not null and has at least one target
    */
   @Contract("null->false")
+  @RequiredReadAction
   public static boolean isResolvable(@Nullable PsiReference reference) {
     if (reference == null) {
       return false;
@@ -444,6 +446,7 @@ public final class PerlResolveUtilCore {
    * @see #isResolvable(PsiReference)
    */
   @Contract("null -> false")
+  @RequiredReadAction
   public static boolean isResolvable(@Nullable PsiElement psiElement) {
     if (psiElement == null) {
       return false;

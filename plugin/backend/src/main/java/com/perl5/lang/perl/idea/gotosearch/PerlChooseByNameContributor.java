@@ -13,10 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.gotosearch;
 
-import consulo.application.util.function.Processor;
+import com.perl5.lang.perl.psi.impl.PerlImplicitElement;
 import consulo.content.scope.SearchScope;
 import consulo.ide.navigation.ChooseByNameContributorEx;
 import consulo.language.psi.search.FindSymbolParameters;
@@ -25,17 +24,16 @@ import consulo.navigation.NavigationItem;
 import consulo.project.Project;
 import consulo.project.content.scope.ProjectAwareSearchScope;
 import consulo.util.collection.ArrayUtil;
-import consulo.util.lang.function.Condition;
 import consulo.util.collection.ContainerUtil;
-import com.perl5.lang.perl.psi.impl.PerlImplicitElement;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.function.Predicate;
 
 // consulo: Consulo goto contributors (GotoClassOrTypeContributor, GotoSymbolContributor) are ChooseByNameContributorEx
 abstract class PerlChooseByNameContributor implements ChooseByNameContributorEx {
-  private static final Condition<NavigationItem> FILTER = it -> !(it instanceof PerlImplicitElement);
+  private static final Predicate<NavigationItem> FILTER = it -> !(it instanceof PerlImplicitElement);
 
   @Override
   public final String @NotNull [] getNames(Project project, boolean includeNonProjectItems) {
@@ -44,10 +42,10 @@ abstract class PerlChooseByNameContributor implements ChooseByNameContributorEx 
 
   // consulo: adapter to the upstream getNames(Project, boolean)
   @Override
-  public void processNames(@NotNull Processor<String> processor, @NotNull SearchScope scope, @Nullable IdFilter filter) {
+  public void processNames(@NotNull Predicate<String> processor, @NotNull SearchScope scope, @Nullable IdFilter filter) {
     ProjectAwareSearchScope projectAwareScope = (ProjectAwareSearchScope)scope;
     for (String name : getNames(projectAwareScope.getProject(), projectAwareScope.isSearchInLibraries())) {
-      if (!processor.process(name)) {
+      if (!processor.test(name)) {
         return;
       }
     }
@@ -56,11 +54,11 @@ abstract class PerlChooseByNameContributor implements ChooseByNameContributorEx 
   // consulo: adapter to the upstream getItemsByName(String, String, Project, boolean)
   @Override
   public void processElementsWithName(@NotNull String name,
-                                      @NotNull Processor<NavigationItem> processor,
+                                      @NotNull Predicate<NavigationItem> processor,
                                       @NotNull FindSymbolParameters parameters) {
     for (NavigationItem item : getItemsByName(name, parameters.getLocalPatternName(), parameters.getProject(),
                                               parameters.isSearchInLibraries())) {
-      if (!processor.process(item)) {
+      if (!processor.test(item)) {
         return;
       }
     }
@@ -72,7 +70,7 @@ abstract class PerlChooseByNameContributor implements ChooseByNameContributorEx 
   @Override
   public final NavigationItem @NotNull [] getItemsByName(String name, String pattern, Project project, boolean includeNonProjectItems) {
     return ContainerUtil.filter(getItemsCollectionByName(name, project, includeNonProjectItems), FILTER)
-      .toArray(NavigationItem.EMPTY_NAVIGATION_ITEM_ARRAY);
+      .toArray(NavigationItem.EMPTY_ARRAY);
   }
 
   protected abstract @NotNull Collection<? extends NavigationItem> getItemsCollectionByName(String name,

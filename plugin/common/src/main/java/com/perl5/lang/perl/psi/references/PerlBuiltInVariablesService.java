@@ -13,20 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.references;
 
-import consulo.annotation.component.ComponentScope;
-import consulo.annotation.component.ServiceAPI;
-import consulo.annotation.component.ServiceImpl;
-import jakarta.inject.Singleton;
-import jakarta.inject.Inject;
-import consulo.disposer.Disposable;
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiManager;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.PerlVariableDeclarationElement;
 import com.perl5.lang.perl.psi.impl.PerlBuiltInVariable;
 import com.perl5.lang.perl.psi.utils.PerlVariableType;
@@ -34,12 +22,23 @@ import com.perl5.lang.perl.util.PerlArrayUtilCore;
 import com.perl5.lang.perl.util.PerlBuiltInScalars;
 import com.perl5.lang.perl.util.PerlGlobUtilCore;
 import com.perl5.lang.perl.util.PerlHashUtilCore;
+import consulo.annotation.component.ComponentScope;
+import consulo.annotation.component.ServiceAPI;
+import consulo.annotation.component.ServiceImpl;
+import consulo.application.progress.ProgressManager;
+import consulo.disposer.Disposable;
+import consulo.language.psi.PsiManager;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 @ServiceAPI(ComponentScope.PROJECT)
 @ServiceImpl
@@ -87,24 +86,24 @@ public class PerlBuiltInVariablesService implements Disposable {
     return myHashes.get(name);
   }
 
-  public boolean processScalars(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processScalars(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processVariables(myScalars, processor);
   }
 
-  public boolean processArrays(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processArrays(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processVariables(myArrays, processor);
   }
 
-  public boolean processHashes(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processHashes(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processVariables(myHashes, processor);
   }
 
   @SuppressWarnings("UnusedReturnValue")
-  public boolean processVariables(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processVariables(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processScalars(processor) && processArrays(processor) && processHashes(processor) && processGlobs(processor);
   }
 
-  public boolean processGlobs(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processGlobs(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processVariables(myGlobs, processor);
   }
 
@@ -127,10 +126,10 @@ public class PerlBuiltInVariablesService implements Disposable {
   }
 
   private static boolean processVariables(@NotNull Map<String, ? extends PerlBuiltInVariable> variableMap,
-                                          @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+                                          @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     for (PerlBuiltInVariable variable : variableMap.values()) {
       ProgressManager.checkCanceled();
-      if (!processor.process(variable)) {
+      if (!processor.test(variable)) {
         return false;
       }
     }

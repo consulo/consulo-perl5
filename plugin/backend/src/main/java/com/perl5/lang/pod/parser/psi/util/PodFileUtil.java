@@ -13,20 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.pod.parser.psi.util;
 
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiManager;
-import consulo.language.psi.PsiReference;
-import consulo.language.psi.search.FilenameIndex;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.language.psi.PsiUtilCore;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
 import com.perl5.lang.perl.idea.project.PerlProjectManager;
 import com.perl5.lang.perl.util.PerlPackageUtil;
@@ -36,15 +24,28 @@ import com.perl5.lang.pod.filetypes.PodFileType;
 import com.perl5.lang.pod.parser.psi.PodLinkDescriptor;
 import com.perl5.lang.pod.parser.psi.mixin.PodFormatterL;
 import com.perl5.lang.pod.parser.psi.references.PodLinkToFileReference;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.PsiManager;
+import consulo.language.psi.PsiReference;
+import consulo.language.psi.PsiUtilCore;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.search.FilenameIndex;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class PodFileUtil {
   public static final String PM_OR_POD_EXTENSION_PATTERN = ".(" + PodFileType.EXTENSION + "|" + PerlFileTypePackage.EXTENSION + ")$";
 
+  @RequiredReadAction
   public static @Nullable String getPackageName(PsiFile file) {
     VirtualFile virtualFile = file.getVirtualFile();
     if (virtualFile == null) {
@@ -66,6 +67,7 @@ public class PodFileUtil {
    * @param podFile pod psi file
    * @return perl psi file if found
    */
+  @RequiredReadAction
   public static @Nullable PsiFile getTargetPerlFile(PsiFile podFile) {
     if (podFile == null) {
       return null;
@@ -112,6 +114,7 @@ public class PodFileUtil {
            PodFileType.EXTENSION;
   }
 
+  @RequiredReadAction
   public static @Nullable PsiFile getPodOrPackagePsiByDescriptor(Project project, PodLinkDescriptor descriptor) {
     final List<PsiFile> result = new ArrayList<>();
 
@@ -132,9 +135,10 @@ public class PodFileUtil {
     return result.isEmpty() ? null : result.getFirst();
   }
 
+  @RequiredReadAction
   public static void processPodFilesByDescriptor(@NotNull Project project,
                                                  @NotNull PodLinkDescriptor descriptor,
-                                                 @NotNull Processor<? super PsiFile> processor) {
+                                                 @NotNull Predicate<? super PsiFile> processor) {
     if (descriptor.getName() == null) {
       return;
     }
@@ -150,14 +154,14 @@ public class PodFileUtil {
       for (VirtualFile classRoot : PerlProjectManager.getInstance(project).getAllLibraryRoots()) {
         VirtualFile targetVirtualFile = classRoot.findFileByRelativePath(podRelativePath);
         if (targetVirtualFile != null) {
-          if (!processor.process(psiManager.findFile(targetVirtualFile))) {
+          if (!processor.test(psiManager.findFile(targetVirtualFile))) {
             return;
           }
         }
 
         targetVirtualFile = classRoot.findFileByRelativePath(packageRelativePath);
         if (targetVirtualFile != null) {
-          if (!processor.process(psiManager.findFile(targetVirtualFile))) {
+          if (!processor.test(psiManager.findFile(targetVirtualFile))) {
             return;
           }
         }
@@ -167,13 +171,14 @@ public class PodFileUtil {
       fileId += "." + PodFileType.EXTENSION;
 
       for (var podFile : FilenameIndex.getVirtualFilesByName(project, fileId, GlobalSearchScope.allScope(project))) {
-        if (!processor.process(psiManager.findFile(podFile))) {
+        if (!processor.test(psiManager.findFile(podFile))) {
           return;
         }
       }
     }
   }
 
+  @RequiredReadAction
   public static @Nullable PsiFile getTargetFile(@NotNull PodFormatterL linkFormatter) {
     PsiReference[] references = linkFormatter.getReferences();
 

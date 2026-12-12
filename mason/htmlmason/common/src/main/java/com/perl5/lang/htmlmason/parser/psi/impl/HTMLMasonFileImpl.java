@@ -13,19 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.htmlmason.parser.psi.impl;
 
-import consulo.util.lang.StringUtil;
-import consulo.language.file.FileViewProvider;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.resolve.ResolveState;
-import consulo.language.psi.resolve.PsiScopeProcessor;
-import consulo.language.psi.stub.StubElement;
-import consulo.application.util.CachedValueProvider;
-import consulo.language.psi.util.LanguageCachedValueUtil;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.htmlmason.HTMLMasonLanguage;
 import com.perl5.lang.htmlmason.MasonCoreUtilCore;
 import com.perl5.lang.htmlmason.idea.configuration.HTMLMasonSettings;
@@ -35,6 +24,16 @@ import com.perl5.lang.perl.psi.PerlVariableDeclarationElement;
 import com.perl5.lang.perl.psi.impl.PerlFileImpl;
 import com.perl5.lang.perl.psi.properties.PerlLexicalScope;
 import com.perl5.lang.perl.psi.utils.PerlPsiUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.application.util.CachedValueProvider;
+import consulo.language.file.FileViewProvider;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.resolve.PsiScopeProcessor;
+import consulo.language.psi.resolve.ResolveState;
+import consulo.language.psi.stub.StubElement;
+import consulo.language.psi.util.LanguageCachedValueUtil;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,6 +41,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
   protected List<PerlVariableDeclarationElement> myImplicitVariables = null;
@@ -55,6 +55,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
   }
 
   @Override
+  @RequiredReadAction
   public @NotNull List<PerlVariableDeclarationElement> getImplicitVariables() {
     HTMLMasonSettings settings = HTMLMasonSettings.forPsiElement(this);
     if (myImplicitVariables == null || myImplicitVariablesSettings != settings) {
@@ -64,6 +65,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     return myImplicitVariables;
   }
 
+  @RequiredReadAction
   protected List<PerlVariableDeclarationElement> buildImplicitVariables(HTMLMasonSettings settings) {
     List<PerlVariableDeclarationElement> newImplicitVariables = new ArrayList<>();
 
@@ -73,6 +75,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     return newImplicitVariables;
   }
 
+  @RequiredReadAction
   public @Nullable HTMLMasonFlagsStatement getFlagsStatement() {
     StubElement<?> stub = getStub();
     FlagsStatementSeeker<PsiElement> seeker;
@@ -89,6 +92,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
   }
 
   @Override
+  @RequiredReadAction
   public boolean processDeclarations(@NotNull PsiScopeProcessor processor,
                                      @NotNull ResolveState state,
                                      PsiElement lastParent,
@@ -180,6 +184,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     return true;
   }
 
+  @RequiredReadAction
   @SuppressWarnings("Duplicates")
   protected boolean checkSubblocks(
     @NotNull PsiScopeProcessor processor,
@@ -203,26 +208,30 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     return true;
   }
 
+  @RequiredReadAction
   public List<HTMLMasonCompositeElement> getSubComponentsDefinitions() {
     return getBlocksMap().get(HTMLMasonSubcomponentDefitnition.class);
   }
 
+  @RequiredReadAction
   public @Nullable HTMLMasonMethodDefinition getMethodDefinitionByName(String name) {
     HTMLMasonMethodDefinitionSeeker seeker = new HTMLMasonMethodDefinitionSeeker(name);
     processMethodDefinitions(seeker);
     return seeker.getResult();
   }
 
-  public boolean processMethodDefinitions(Processor<? super HTMLMasonMethodDefinition> processor) {
+  @RequiredReadAction
+  public boolean processMethodDefinitions(Predicate<? super HTMLMasonMethodDefinition> processor) {
     for (HTMLMasonCompositeElement methodDefinition : getMethodsDefinitions()) {
       assert methodDefinition instanceof HTMLMasonMethodDefinition : "got " + methodDefinition + " instead of method definition";
-      if (!processor.process((HTMLMasonMethodDefinition)methodDefinition)) {
+      if (!processor.test((HTMLMasonMethodDefinition)methodDefinition)) {
         return false;
       }
     }
     return true;
   }
 
+  @RequiredReadAction
   public List<HTMLMasonCompositeElement> getMethodsDefinitions() {
     StubElement<?> parentStub = getStub();
     if (parentStub != null) {
@@ -241,6 +250,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
   }
 
   @Override
+  @RequiredReadAction
   public @NotNull List<HTMLMasonCompositeElement> getArgsBlocks() {
     StubElement<?> rootStub = getStub();
 
@@ -266,6 +276,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
   }
 
   @Override
+  @RequiredReadAction
   public byte @Nullable [] getPerlContentInBytes() {
     return null;
   }
@@ -314,6 +325,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     });
   }
 
+  @RequiredReadAction
   public static boolean processChildren(@NotNull PsiElement element,
                                         @NotNull PsiScopeProcessor processor,
                                         @NotNull ResolveState resolveState,
@@ -333,7 +345,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     return true;
   }
 
-  protected abstract static class FlagsStatementSeeker<T> implements Processor<T> {
+  protected abstract static class FlagsStatementSeeker<T> implements Predicate<T> {
     protected HTMLMasonFlagsStatement myResult = null;
 
     public HTMLMasonFlagsStatement getResult() {
@@ -343,7 +355,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
 
   protected static class FlagsStatementStubSeeker extends FlagsStatementSeeker<PsiElement> {
     @Override
-    public boolean process(PsiElement psi) {
+    public boolean test(PsiElement psi) {
       if (psi instanceof HTMLMasonFlagsStatement flagsStatement) {
         myResult = flagsStatement;
         return false;
@@ -354,7 +366,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
 
   protected static class FlagsStatementPsiSeeker extends FlagsStatementSeeker<PsiElement> {
     @Override
-    public boolean process(PsiElement element) {
+    public boolean test(PsiElement element) {
       if (element instanceof HTMLMasonFlagsStatement flagsStatement) {
         myResult = flagsStatement;
         return false;
@@ -363,7 +375,7 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     }
   }
 
-  public static class HTMLMasonMethodDefinitionSeeker implements Processor<HTMLMasonMethodDefinition> {
+  public static class HTMLMasonMethodDefinitionSeeker implements Predicate<HTMLMasonMethodDefinition> {
     private final String myName;
     private HTMLMasonMethodDefinition myResult;
 
@@ -372,7 +384,8 @@ public class HTMLMasonFileImpl extends PerlFileImpl implements HTMLMasonFile {
     }
 
     @Override
-    public boolean process(HTMLMasonMethodDefinition htmlMasonMethodDefinition) {
+    @RequiredReadAction
+    public boolean test(HTMLMasonMethodDefinition htmlMasonMethodDefinition) {
       if (StringUtil.equals(myName, htmlMasonMethodDefinition.getName())) {
         myResult = htmlMasonMethodDefinition;
         return false;

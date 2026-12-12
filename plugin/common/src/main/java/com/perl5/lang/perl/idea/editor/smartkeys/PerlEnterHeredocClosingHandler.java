@@ -16,6 +16,7 @@
 
 package com.perl5.lang.perl.idea.editor.smartkeys;
 
+import consulo.annotation.access.RequiredReadAction;
 import consulo.dataContext.DataContext;
 import consulo.codeEditor.CaretModel;
 import consulo.document.Document;
@@ -50,6 +51,7 @@ public class PerlEnterHeredocClosingHandler extends PerlEnterHandler {
   private static final Pattern EMPTY_OPENER_PATTERN = Pattern.compile("<<\\s*(?:\"\"|''|``)");
 
   @Override
+  @RequiredReadAction
   public Result doPostProcessEnter(@NotNull PsiFile file, @NotNull Editor editor, @NotNull DataContext dataContext) {
     if (!file.getLanguage().is(PerlLanguage.INSTANCE)) {
       return Result.Continue;
@@ -194,7 +196,7 @@ public class PerlEnterHeredocClosingHandler extends PerlEnterHandler {
     }
 
     @Override
-    public boolean process(PsiElement element) {
+    public boolean test(PsiElement element) {
       if (element == null || element.getNode().getStartOffset() >= lineEndOffset) {
         return false;
       }

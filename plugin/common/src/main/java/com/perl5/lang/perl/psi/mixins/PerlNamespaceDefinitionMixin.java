@@ -13,20 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.mixins;
 
-import consulo.annotation.access.RequiredReadAction;
-import consulo.language.ast.ASTNode;
-import consulo.navigation.ItemPresentation;
-import consulo.util.lang.lazy.ClearableLazyValue;
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.StubBasedPsiElement;
-import consulo.language.ast.IElementType;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
-import consulo.application.util.function.Processor;
 import com.perl5.PerlIcons;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlMroProvider;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlPackageProcessor;
@@ -38,15 +26,25 @@ import com.perl5.lang.perl.psi.stubs.namespaces.PerlNamespaceDefinitionStub;
 import com.perl5.lang.perl.psi.utils.PerlNamespaceAnnotations;
 import com.perl5.lang.perl.psi.utils.PerlPsiUtil;
 import com.perl5.lang.perl.util.PerlPackageUtilCore;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.ast.ASTNode;
+import consulo.language.ast.IElementType;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.StubBasedPsiElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.util.IncorrectOperationException;
+import consulo.navigation.ItemPresentation;
+import consulo.ui.image.Image;
+import consulo.util.lang.StringUtil;
+import consulo.util.lang.lazy.ClearableLazyValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import consulo.ui.image.Image;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.idea.PerlElementPatterns.*;
 
@@ -229,11 +227,11 @@ public abstract class PerlNamespaceDefinitionMixin extends PerlStubBasedPsiEleme
     return super.toString() + "@" + getNamespaceName();
   }
 
-  public static class MroSearcher implements Processor<PsiElement> {
+  public static class MroSearcher implements Predicate<PsiElement> {
     private @NotNull PerlMroType myResult = PerlMroType.DFS;
 
     @Override
-    public boolean process(PsiElement element) {
+    public boolean test(PsiElement element) {
       if (element instanceof PerlUseStatementElement useStatementElement) {
         PerlPackageProcessor packageProcessor = useStatementElement.getPackageProcessor();
         if (packageProcessor instanceof PerlMroProvider mroProvider) {
@@ -257,14 +255,14 @@ public abstract class PerlNamespaceDefinitionMixin extends PerlStubBasedPsiEleme
     myParentNamespaces.clear();
   }
 
-  public static class ExporterInfo implements Processor<PsiElement> {
+  public static class ExporterInfo implements Predicate<PsiElement> {
     private final @NotNull List<String> EXPORT = new ArrayList<>();
     private final @NotNull List<String> EXPORT_OK = new ArrayList<>();
     private final @NotNull Map<String, List<String>> EXPORT_TAGS = Collections.emptyMap();
 
     @Override
     @RequiredReadAction
-    public boolean process(PsiElement element) {
+    public boolean test(PsiElement element) {
       if (ASSIGN_STATEMENT.accepts(element)) {
         if (EXPORT_ASSIGN_STATEMENT.accepts(element)) {
           PsiElement rightSide = element.getFirstChild().getLastChild();

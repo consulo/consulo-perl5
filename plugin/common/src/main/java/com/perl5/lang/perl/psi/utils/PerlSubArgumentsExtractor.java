@@ -13,30 +13,31 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.utils;
 
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.idea.PerlElementPatterns;
 import com.perl5.lang.perl.psi.*;
 import com.perl5.lang.perl.psi.impl.PsiPerlCallArgumentsImpl;
 import com.perl5.lang.perl.util.PerlArrayUtilCore;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.parser.PerlElementTypesGenerated.UNDEF_EXPR;
 
-public class PerlSubArgumentsExtractor implements Processor<PsiPerlStatement> {
+public class PerlSubArgumentsExtractor implements Predicate<PsiPerlStatement> {
   private final List<PerlSubArgument> myArguments = new ArrayList<>();
 
   @Override
-  public boolean process(PsiPerlStatement statement) {
+  @RequiredReadAction
+  public boolean test(PsiPerlStatement statement) {
     if (myArguments.isEmpty() && PerlPsiUtil.isSelfShortcutStatement(statement)) {
       myArguments.add(PerlSubArgument.self());
       return true;

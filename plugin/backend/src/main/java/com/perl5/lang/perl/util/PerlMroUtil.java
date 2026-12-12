@@ -13,24 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.project.Project;
-import consulo.util.lang.ref.Ref;
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.PerlCallableElement;
 import com.perl5.lang.perl.psi.PerlGlobVariableElement;
 import com.perl5.lang.perl.psi.PerlNamespaceDefinitionElement;
 import com.perl5.lang.perl.psi.PerlNamespaceDefinitionHandler;
 import com.perl5.lang.perl.psi.mro.PerlIsaCache;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.util.lang.ref.SimpleReference;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 public final class PerlMroUtil {
   private PerlMroUtil() {
@@ -59,7 +59,7 @@ public final class PerlMroUtil {
                                          @Nullable String namespaceName,
                                          @NotNull Set<String> callableNames,
                                          boolean isSuper,
-                                         @NotNull Processor<? super PerlCallableElement> processor,
+                                         @NotNull Predicate<? super PerlCallableElement> processor,
                                          boolean includeAutoload) {
     if (callableNames.isEmpty()) {
       return true;
@@ -69,14 +69,14 @@ public final class PerlMroUtil {
     }
     Collection<String> linearISA = getLinearISA(project, searchScope, namespaceName, isSuper);
 
-    Ref<String> stopFlag = Ref.create();
+    SimpleReference<String> stopFlag = SimpleReference.create();
     for (String currentNamespaceName : linearISA) {
       for (String subName : callableNames) {
         if (StringUtil.isNotEmpty(subName) && !PerlPackageUtil.processCallables(
           project, searchScope, PerlPackageUtilCore.join(currentNamespaceName, subName),
           it -> {
             stopFlag.set("");
-            return processor.process(it);
+            return processor.test(it);
           })) {
           return false;
         }
@@ -96,7 +96,7 @@ public final class PerlMroUtil {
       }
       if (!PerlPackageUtil.processCallables(project, searchScope,
                                             PerlPackageUtilCore.join(currentNamespaceName, PerlSubUtilCore.SUB_AUTOLOAD), it -> {
-        processor.process(it);
+        processor.test(it);
         return false;
       })) {
         return false;
@@ -114,6 +114,7 @@ public final class PerlMroUtil {
    * @param isSuper           flag for SUPER resolutions
    * @return collection of definitions
    */
+  @RequiredReadAction
   public static Collection<PsiElement> getVariants(@NotNull PsiElement psiElement,
                                                    @Nullable String baseNamespaceName,
                                                    boolean isSuper) {

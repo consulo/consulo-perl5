@@ -13,22 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.editor;
 
-import consulo.language.editor.action.ExtendWordSelectionHandlerBase;
-import consulo.codeEditor.Editor;
-import consulo.util.lang.function.Condition;
-import consulo.document.util.TextRange;
-import consulo.language.psi.PsiElement;
-import consulo.language.impl.psi.template.OuterLanguageElementImpl;
 import com.perl5.lang.perl.PerlLanguage;
 import com.perl5.lang.perl.psi.impl.PerlVariableNameElementImpl;
+import consulo.codeEditor.Editor;
+import consulo.document.util.TextRange;
+import consulo.language.editor.action.ExtendWordSelectionHandlerBase;
+import consulo.language.impl.psi.template.OuterLanguageElementImpl;
+import consulo.language.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class PerlVariableSelectionHandler extends ExtendWordSelectionHandlerBase {
   @Override
@@ -53,9 +52,9 @@ public class PerlVariableSelectionHandler extends ExtendWordSelectionHandlerBase
     return variable == null ? null : variable.getTextRange();
   }
 
-  public static class OuterElementsSuppressor implements Condition<PsiElement> {
+  public static class OuterElementsSuppressor implements Predicate<PsiElement> {
     @Override
-    public boolean value(PsiElement element) {
+    public boolean test(PsiElement element) {
       return !(element instanceof OuterLanguageElementImpl) ||
              !element.getContainingFile().getViewProvider().getBaseLanguage().isKindOf(PerlLanguage.INSTANCE);
     }

@@ -13,26 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.virtualFileSystem.fileType.FileType;
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiManager;
-import consulo.language.psi.search.FileTypeIndex;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.CachedValueProvider;
-import consulo.language.psi.util.LanguageCachedValueUtil;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.psi.PsiUtilCore;
-import consulo.util.lang.function.PairProcessor;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlLibProvider;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlPackageProcessor;
 import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
@@ -52,6 +34,22 @@ import com.perl5.lang.perl.psi.stubs.namespaces.PerlNamespaceIndex;
 import com.perl5.lang.perl.psi.stubs.subsdefinitions.PerlCallableNamesIndex;
 import com.perl5.lang.perl.psi.stubs.subsdefinitions.PerlLightCallableNamesIndex;
 import com.perl5.lang.perl.psi.utils.PerlPsiUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.application.progress.ProgressManager;
+import consulo.application.util.CachedValueProvider;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.PsiManager;
+import consulo.language.psi.PsiUtilCore;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.search.FileTypeIndex;
+import consulo.language.psi.util.LanguageCachedValueUtil;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.fileType.FileType;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -59,8 +57,9 @@ import org.jetbrains.annotations.VisibleForTesting;
 
 import java.io.File;
 import java.util.*;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
-
+import java.util.function.Predicate;
 
 public final class PerlPackageUtil {
 
@@ -105,7 +104,7 @@ public final class PerlPackageUtil {
   public static boolean processChildNamespaces(@NotNull String parentPackageName,
                                                @NotNull Project project,
                                                @NotNull GlobalSearchScope scope,
-                                               @NotNull Processor<? super PerlNamespaceDefinitionElement> processor) {
+                                               @NotNull Predicate<? super PerlNamespaceDefinitionElement> processor) {
     return PerlNamespaceDescendantsIndex.getInstance().processElements(project, parentPackageName, scope, processor) &&
            PerlLightNamespaceDescendantsIndex.getInstance().processLightElements(project, parentPackageName, scope, processor);
   }
@@ -138,13 +137,13 @@ public final class PerlPackageUtil {
   }
 
   public static boolean processPackageFilesForPsiElement(@NotNull PsiElement element,
-                                                         @NotNull PairProcessor<? super String, ? super VirtualFile> processor) {
+                                                         @NotNull BiPredicate<? super String, ? super VirtualFile> processor) {
     return processIncFilesForPsiElement(
       element,
       (file, classRoot) -> {
         String relativePath = VirtualFileUtil.getRelativePath(file, classRoot);
         String packageName = PerlPackageUtilCore.getPackageNameByPath(relativePath);
-        return processor.process(packageName, file);
+        return processor.test(packageName, file);
       },
       PerlFileTypePackage.INSTANCE)
       ;
@@ -167,8 +166,9 @@ public final class PerlPackageUtil {
       GlobalSearchScope.allScope(project));
   }
 
+  @RequiredReadAction
   public static void processNotOverridedMethods(final PerlNamespaceDefinitionElement namespaceDefinition,
-                                                Processor<? super PerlSubElement> processor) {
+                                                Predicate<? super PerlSubElement> processor) {
     if (namespaceDefinition != null) {
       PsiFile containingFile = namespaceDefinition.getContainingFile();
       String packageName = namespaceDefinition.getNamespaceName();
@@ -196,7 +196,7 @@ public final class PerlPackageUtil {
   public static void processParentClassesSubs(PerlNamespaceDefinitionElement childClass,
                                               Set<? super String> processedSubsNames,
                                               Set<? super PerlNamespaceDefinitionElement> recursionMap,
-                                              Processor<? super PerlSubElement> processor
+                                              Predicate<? super PerlSubElement> processor
   ) {
     if (childClass == null || recursionMap.contains(childClass)) {
       return;
@@ -213,7 +213,7 @@ public final class PerlPackageUtil {
             !processedSubsNames.contains(subName)
           ) {
           processedSubsNames.add(subName);
-          processor.process(((PerlSubElement)subDefinitionBase));
+          processor.test(((PerlSubElement)subDefinitionBase));
         }
       }
       processParentClassesSubs(
@@ -225,6 +225,7 @@ public final class PerlPackageUtil {
     }
   }
 
+  @RequiredReadAction
   public static List<PsiElement> collectNamespaceSubs(final @NotNull PsiElement namespace) {
     return LanguageCachedValueUtil.getCachedValue(
       namespace,
@@ -232,6 +233,7 @@ public final class PerlPackageUtil {
         .create(PerlPsiUtil.collectNamespaceMembers(namespace, PerlSubElement.class), namespace));
   }
 
+  @RequiredReadAction
   public static @Nullable PsiFile getPackagePsiFileByPackageName(Project project, String packageName) {
     VirtualFile packageVirtualFile = getPackageVirtualFileByPackageName(project, packageName);
 
@@ -276,6 +278,7 @@ public final class PerlPackageUtil {
    * @param relativePath relative path
    * @return vartual file
    */
+  @RequiredReadAction
   public static @Nullable PsiFile resolveRelativePathToPsi(@NotNull PsiFile psiFile, String relativePath) {
     VirtualFile targetFile = resolveRelativePathToVirtualFile(psiFile, relativePath);
 
@@ -321,6 +324,7 @@ public final class PerlPackageUtil {
    * @param psiElement to resolve for
    * @return list of lib dirs
    */
+  @RequiredReadAction
   @VisibleForTesting
   public static @NotNull List<VirtualFile> getIncDirsForPsiElement(@NotNull PsiElement psiElement) {
     PsiFile psiFile = psiElement.getContainingFile().getOriginalFile();
@@ -358,6 +362,7 @@ public final class PerlPackageUtil {
   }
 
   @Contract("null->null")
+  @RequiredReadAction
   public static @Nullable VirtualFile getClosestIncRoot(@Nullable PsiFile psiFile) {
     return psiFile == null ? null : getClosestIncRoot(psiFile.getProject(), PsiUtilCore.getVirtualFile(psiFile));
   }
@@ -382,7 +387,7 @@ public final class PerlPackageUtil {
   public static boolean processCallables(@NotNull Project project,
                                          @NotNull GlobalSearchScope searchScope,
                                          @NotNull String canonicalName,
-                                         @NotNull Processor<? super PerlCallableElement> processor) {
+                                         @NotNull Predicate<? super PerlCallableElement> processor) {
     if (!PerlSubUtil.processSubDefinitions(project, canonicalName, searchScope, processor)) {
       return false;
     }
@@ -390,7 +395,7 @@ public final class PerlPackageUtil {
       return false;
     }
     for (PerlGlobVariableElement target : PerlGlobUtil.getGlobsDefinitions(project, canonicalName, searchScope)) {
-      if (!processor.process(target)) {
+      if (!processor.test(target)) {
         return false;
       }
     }
@@ -400,7 +405,7 @@ public final class PerlPackageUtil {
   public static boolean processCallablesInNamespace(@NotNull Project project,
                                                     @NotNull GlobalSearchScope searchScope,
                                                     @NotNull String packageName,
-                                                    @NotNull Processor<? super PerlCallableElement> processor) {
+                                                    @NotNull Predicate<? super PerlCallableElement> processor) {
     return PerlSubUtil.processRelatedSubsInPackage(project, searchScope, packageName, processor) &&
            PerlGlobNamespaceStubIndex.getInstance().processElements(project, packageName, searchScope, processor);
   }
@@ -408,7 +413,7 @@ public final class PerlPackageUtil {
   @SuppressWarnings("UnusedReturnValue")
   public static boolean processCallablesNamespaceNames(@NotNull PerlValueResolver resolver,
                                                        @NotNull String callableName,
-                                                       @NotNull Processor<? super PerlCallableElement> processor) {
+                                                       @NotNull Predicate<? super PerlCallableElement> processor) {
     var project = resolver.getProject();
     return
       PerlCallableNamesIndex.getInstance().processElements(project, callableName, resolver.getResolveScope(), processor) &&

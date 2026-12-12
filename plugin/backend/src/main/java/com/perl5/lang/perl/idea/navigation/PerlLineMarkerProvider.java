@@ -13,23 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.navigation;
 
-import com.perl5.lang.perl.PerlLanguage;
-import consulo.language.Language;
-import consulo.language.editor.gutter.RelatedItemLineMarkerInfo;
-import consulo.language.editor.gutter.RelatedItemLineMarkerProvider;
-import consulo.language.editor.ui.navigation.NavigationGutterIconBuilder;
-import consulo.application.AllIcons;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.application.util.function.Processor;
 import com.perl5.PerlBundle;
+import com.perl5.lang.perl.PerlLanguage;
 import com.perl5.lang.perl.psi.*;
 import com.perl5.lang.perl.psi.impl.PerlPolyNamedElement;
 import com.perl5.lang.perl.psi.light.PerlDelegatingLightNamedElement;
 import com.perl5.lang.perl.util.PerlSubUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.Language;
+import consulo.language.editor.gutter.RelatedItemLineMarkerInfo;
+import consulo.language.editor.gutter.RelatedItemLineMarkerProvider;
+import consulo.language.editor.ui.navigation.NavigationGutterIconBuilder;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.platform.base.icon.PlatformIconGroup;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,9 +36,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-
 public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
   @Override
+  @RequiredReadAction
   protected void collectNavigationMarkers(@NotNull PsiElement element, @NotNull Collection<? super RelatedItemLineMarkerInfo> result) {
     switch (element) {
       case PerlNamespaceDefinitionWithIdentifier namespaceDefinition -> addNamespaceMarkers(namespaceDefinition, result);
@@ -64,6 +63,7 @@ public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
     return PerlLanguage.INSTANCE;
   }
 
+  @RequiredReadAction
   private void addNamespaceMarkers(@NotNull PerlNamespaceDefinitionWithIdentifier element,
                                    Collection<? super RelatedItemLineMarkerInfo> result) {
     PsiElement nameIdentifier = element.getNameIdentifier();
@@ -75,7 +75,7 @@ public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
       PerlNamespaceDefinitionHandler.instance(element).getParentNamespaceDefinitions(element);
     if (!parentNamespaces.isEmpty()) {
       NavigationGutterIconBuilder<PsiElement> builder = NavigationGutterIconBuilder
-        .create(AllIcons.Gutter.ImplementingMethod)
+        .create(PlatformIconGroup.gutterImplementingmethod())
         .setTargets(parentNamespaces)
         .setTooltipText(PerlBundle.message("tooltip.parent.classes"));
 
@@ -86,7 +86,7 @@ public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
       PerlNamespaceDefinitionHandler.instance(element).getChildNamespaceDefinitions(element);
     if (!childNamespaces.isEmpty()) {
       NavigationGutterIconBuilder<PsiElement> builder = NavigationGutterIconBuilder
-        .create(AllIcons.Gutter.ImplementedMethod)
+        .create(PlatformIconGroup.gutterImplementedmethod())
         .setTargets(childNamespaces)
         .setTooltipText(PerlBundle.message("tooltip.subclasses"));
 
@@ -94,6 +94,7 @@ public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
     }
   }
 
+  @RequiredReadAction
   private RelatedItemLineMarkerInfo<?> getMarkerInfo(@NotNull NavigationGutterIconBuilder<PsiElement> builder,
                                                      @NotNull PsiElement element) {
     while (element.getFirstChild() != null) {
@@ -102,6 +103,7 @@ public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
     return builder.createLineMarkerInfo(element);
   }
 
+  @RequiredReadAction
   private void addSubDefinitionsMarkers(@NotNull PerlSubDefinitionElement subElement,
                                         Collection<? super RelatedItemLineMarkerInfo> result) {
     PerlNamespaceDefinitionElement containingNamespace = PsiTreeUtil.getParentOfType(subElement, PerlNamespaceDefinitionElement.class);
@@ -115,7 +117,7 @@ public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
 
       if (parentSub != null) {
         NavigationGutterIconBuilder<PsiElement> builder = NavigationGutterIconBuilder
-          .create(AllIcons.Gutter.OverridingMethod)
+          .create(PlatformIconGroup.gutterOverridingmethod())
           .setTarget(parentSub)
           .setTooltipText(PerlBundle.message("tooltip.overriding.method"));
 
@@ -123,10 +125,10 @@ public class PerlLineMarkerProvider extends RelatedItemLineMarkerProvider {
       }
 
       List<PerlSubElement> overridingSubs = new ArrayList<>();
-      PerlSubUtil.processDirectOverridingSubs(subElement, (Processor<? super PerlSubDefinitionElement>)overridingSubs::add);
+      PerlSubUtil.processDirectOverridingSubs(subElement, overridingSubs::add);
       if (!overridingSubs.isEmpty()) {
         NavigationGutterIconBuilder<PsiElement> builder = NavigationGutterIconBuilder
-          .create(AllIcons.Gutter.OverridenMethod)
+          .create(PlatformIconGroup.gutterOverridenmethod())
           .setTargets(overridingSubs)
           .setTooltipText(PerlBundle.message("tooltip.overridden.methods"));
 
