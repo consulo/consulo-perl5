@@ -13,23 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.completion.util;
 
-import consulo.language.editor.AutoPopupController;
-import consulo.language.editor.completion.lookup.InsertHandler;
-import consulo.language.editor.completion.lookup.Lookup;
-import consulo.language.editor.completion.lookup.LookupElement;
-import consulo.language.editor.completion.lookup.LookupElementBuilder;
-import consulo.logging.Logger;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.util.lang.ObjectUtil;
-import consulo.application.util.function.Processor;
 import com.perl5.PerlIcons;
 import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
 import com.perl5.lang.perl.idea.completion.providers.processors.PerlCompletionProcessor;
@@ -43,14 +28,29 @@ import com.perl5.lang.perl.util.PerlNamespaceUtil;
 import com.perl5.lang.perl.util.PerlPackageUtil;
 import com.perl5.lang.perl.util.PerlPackageUtilCore;
 import com.perl5.lang.perl.util.PerlTimeLogger;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.editor.AutoPopupController;
+import consulo.language.editor.completion.lookup.InsertHandler;
+import consulo.language.editor.completion.lookup.Lookup;
+import consulo.language.editor.completion.lookup.LookupElement;
+import consulo.language.editor.completion.lookup.LookupElementBuilder;
+import consulo.language.icon.IconDescriptorUpdaters;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.logging.Logger;
+import consulo.project.Project;
+import consulo.ui.image.Image;
+import consulo.util.lang.ObjectUtil;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import consulo.language.icon.IconDescriptorUpdaters;
-import consulo.ui.image.Image;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static com.perl5.PerlIcons.PACKAGE_GUTTER_ICON;
 import static com.perl5.lang.perl.util.PerlPackageUtilCore.__PACKAGE__;
@@ -65,6 +65,7 @@ public class PerlPackageCompletionUtil {
     }
   };
 
+  @RequiredReadAction
   public static boolean processNamespaceLookupElement(@NotNull PerlNamespaceDefinitionElement namespaceDefinition,
                                                       @NotNull PerlCompletionProcessor completionProcessor,
                                                       boolean appendNamespaceSeparator) {
@@ -79,6 +80,7 @@ public class PerlPackageCompletionUtil {
   /**
    * @return true iff we should process
    */
+  @RequiredReadAction
   public static boolean processPackageLookupElement(@Nullable Object lookupObject,
                                                     @NotNull String packageName,
                                                     @Nullable Image icon,
@@ -114,6 +116,7 @@ public class PerlPackageCompletionUtil {
   /**
    * @return package lookup element with automatic re-opening auto-compeltion
    */
+  @RequiredReadAction
   @SuppressWarnings("UnusedReturnValue")
   public static boolean processPackageLookupElementWithAutocomplete(@Nullable PerlNamespaceDefinitionElement namespaceDefinitionElement,
                                                                     @NotNull String packageName,
@@ -129,18 +132,20 @@ public class PerlPackageCompletionUtil {
       }, false);
   }
 
+  @RequiredReadAction
   @SuppressWarnings("UnusedReturnValue")
   public static boolean processAllNamespacesNames(@NotNull PerlCompletionProcessor completionProcessor) {
     return processAllNamespacesNames(completionProcessor, false, true);
   }
 
+  @RequiredReadAction
   public static boolean processAllNamespacesNames(@NotNull PerlCompletionProcessor completionProcessor,
                                                   boolean appendNamespaceSeparator,
                                                   boolean addPackageTag) {
     PsiElement element = completionProcessor.getLeafElement();
     final Project project = element.getProject();
 
-    Processor<PerlNamespaceDefinitionElement> namespaceProcessor =
+    Predicate<PerlNamespaceDefinitionElement> namespaceProcessor =
       namespace -> processNamespaceLookupElement(namespace, completionProcessor, appendNamespaceSeparator);
     PerlBuiltInNamespacesService.getInstance(project).processNamespaces(namespaceProcessor);
     if (addPackageTag &&
@@ -157,7 +162,7 @@ public class PerlPackageCompletionUtil {
   public static boolean processFirstNamespaceForEachName(@NotNull PerlCompletionProcessor completionProcessor,
                                                          @NotNull Project project,
                                                          @NotNull GlobalSearchScope searchScope,
-                                                         @NotNull Processor<? super PerlNamespaceDefinitionElement> namespaceProcessor) {
+                                                         @NotNull Predicate<? super PerlNamespaceDefinitionElement> namespaceProcessor) {
     PerlTimeLogger logger = PerlTimeLogger.create(LOG);
     Collection<String> names = PerlPackageUtil.getKnownNamespaceNames(searchScope);
     logger.debug("Collected all namespaces names: ", names.size());
@@ -170,7 +175,7 @@ public class PerlPackageCompletionUtil {
         if (StringUtil.isNotEmpty(name)) {
           char firstChar = name.charAt(0);
           if (firstChar == '_' || Character.isLetterOrDigit(firstChar)) {
-            namespaceProcessor.process(namespace);
+            namespaceProcessor.test(namespace);
             completionProcessor.register(namespace.getNamespaceName());
             return false;
           }
@@ -187,11 +192,13 @@ public class PerlPackageCompletionUtil {
     return completionProcessor.result();
   }
 
+  @RequiredReadAction
   public static void fillWithAllPackageFiles(@NotNull PerlCompletionProcessor completionProcessor) {
     PerlPackageUtil.processPackageFilesForPsiElement(completionProcessor.getLeafElement(), (packageName, file) ->
       PerlPackageCompletionUtil.processPackageLookupElement(file, packageName, null, completionProcessor, false));
   }
 
+  @RequiredReadAction
   public static void fillWithVersionNumbers(@NotNull PerlCompletionProcessor completionProcessor) {
     for (Map.Entry<String, List<String>> entry : PerlFeaturesTable.AVAILABLE_FEATURES_BUNDLES.entrySet()) {
       String version = entry.getKey();
@@ -206,6 +213,7 @@ public class PerlPackageCompletionUtil {
     }
   }
 
+  @RequiredReadAction
   public static void fillWithNamespaceNameSuggestions(@NotNull PerlCompletionProcessor completionProcessor) {
     PsiFile originalFile = completionProcessor.getOriginalFile();
 

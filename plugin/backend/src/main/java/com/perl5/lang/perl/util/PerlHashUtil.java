@@ -13,24 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.project.Project;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.SmartList;
 import com.perl5.lang.perl.psi.PerlVariableDeclarationElement;
 import com.perl5.lang.perl.psi.references.PerlImplicitDeclarationsService;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.project.Project;
+import consulo.util.collection.SmartList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.psi.stubs.variables.PerlHashNamespaceStubIndex.KEY_HASH_IN_NAMESPACE;
 import static com.perl5.lang.perl.psi.stubs.variables.PerlHashStubIndex.KEY_HASH;
-
 
 public final class PerlHashUtil {
 
@@ -78,7 +76,7 @@ public final class PerlHashUtil {
                                                   @NotNull GlobalSearchScope scope,
                                                   @NotNull String canonicalName,
                                                   boolean processAll,
-                                                  @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+                                                  @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return PerlImplicitDeclarationsService.getInstance(project).processHashes(canonicalName, processor) &&
            PerlVariableUtil.processGlobalVariables(KEY_HASH, project, scope, processor, canonicalName, processAll);
   }
@@ -88,7 +86,7 @@ public final class PerlHashUtil {
                                             @NotNull GlobalSearchScope scope,
                                             @Nullable String namespaceName,
                                             boolean processAll,
-                                            @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+                                            @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     if( namespaceName == null){
       return PerlImplicitDeclarationsService.getInstance(project).processHashes(processor) &&
              PerlVariableUtil.processGlobalVariables(KEY_HASH, project, scope, processor, processAll);

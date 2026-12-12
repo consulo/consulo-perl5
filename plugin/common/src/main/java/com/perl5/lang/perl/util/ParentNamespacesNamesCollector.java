@@ -13,14 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.SmartList;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlPackageParentsProvider;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlPackageProcessor;
 import com.perl5.lang.perl.extensions.parser.PerlRuntimeParentsProvider;
@@ -29,11 +23,17 @@ import com.perl5.lang.perl.idea.PerlElementPatterns;
 import com.perl5.lang.perl.psi.PsiPerlArrayVariable;
 import com.perl5.lang.perl.psi.PsiPerlAssignExpr;
 import com.perl5.lang.perl.psi.impl.PerlUseStatementElement;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.util.collection.SmartList;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Predicate;
 
-public class ParentNamespacesNamesCollector implements Processor<PsiElement> {
+public class ParentNamespacesNamesCollector implements Predicate<PsiElement> {
   private final @NotNull List<String> myParentNamespaces = new SmartList<>();
   private final @NotNull List<PerlRuntimeParentsProvider> runtimeModifiers = new SmartList<>();
   private final @NotNull String myNamespaceName;
@@ -43,7 +43,8 @@ public class ParentNamespacesNamesCollector implements Processor<PsiElement> {
   }
 
   @Override
-  public boolean process(PsiElement element) {
+  @RequiredReadAction
+  public boolean test(PsiElement element) {
     if (element instanceof PerlUseStatementElement useStatementElement) {
       PerlPackageProcessor processor = useStatementElement.getPackageProcessor();
       if (processor instanceof PerlPackageParentsProvider packageParentsProvider) {

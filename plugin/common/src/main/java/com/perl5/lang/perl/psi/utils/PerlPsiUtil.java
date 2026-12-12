@@ -13,32 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.utils;
 
-import consulo.annotation.access.RequiredReadAction;
-import consulo.language.impl.psi.ASTWrapperPsiElement;
-import consulo.language.ast.ASTNode;
-import consulo.language.Language;
-import consulo.application.progress.ProgressManager;
-import consulo.document.util.TextRange;
-import consulo.util.lang.StringUtil;
-
-import consulo.language.impl.psi.PsiFileImpl;
-import consulo.language.impl.ast.CompositeElement;
-import consulo.language.impl.ast.LazyParseableElement;
-import consulo.language.psi.resolve.PsiElementProcessor;
-import consulo.language.psi.stub.PsiFileStub;
-import consulo.language.psi.stub.Stub;
-import consulo.language.psi.stub.StubBase;
-import consulo.language.psi.stub.StubElement;
-import consulo.language.ast.IElementType;
-import consulo.language.ast.TokenSet;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.psi.PsiUtilCore;
-import consulo.language.util.IncorrectOperationException;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
 import com.perl5.lang.perl.lexer.PerlTokenSetsEx;
 import com.perl5.lang.perl.psi.*;
 import com.perl5.lang.perl.psi.impl.*;
@@ -49,6 +25,29 @@ import com.perl5.lang.perl.psi.properties.PerlLoop;
 import com.perl5.lang.perl.psi.properties.PerlStatementsContainer;
 import com.perl5.lang.perl.psi.stubs.PerlPolyNamedElementStub;
 import com.perl5.lang.perl.util.PerlPackageUtilCore;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.access.RequiredWriteAction;
+import consulo.application.progress.ProgressManager;
+import consulo.document.util.TextRange;
+import consulo.language.Language;
+import consulo.language.ast.ASTNode;
+import consulo.language.ast.IElementType;
+import consulo.language.ast.TokenSet;
+import consulo.language.file.FileViewProvider;
+import consulo.language.impl.ast.CompositeElement;
+import consulo.language.impl.ast.LazyParseableElement;
+import consulo.language.impl.psi.ASTWrapperPsiElement;
+import consulo.language.impl.psi.PsiFileImpl;
+import consulo.language.psi.*;
+import consulo.language.psi.resolve.PsiElementProcessor;
+import consulo.language.psi.stub.PsiFileStub;
+import consulo.language.psi.stub.Stub;
+import consulo.language.psi.stub.StubBase;
+import consulo.language.psi.stub.StubElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.util.IncorrectOperationException;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -57,18 +56,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
-import static consulo.language.ast.TokenType.WHITE_SPACE;
 import static com.perl5.lang.perl.lexer.PerlTokenSets.*;
 import static com.perl5.lang.perl.parser.PerlElementTypesGenerated.*;
-import consulo.language.psi.ElementManipulator;
-import consulo.language.psi.ElementManipulators;
-import consulo.language.file.FileViewProvider;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiNameIdentifierOwner;
-import consulo.language.psi.StubBasedPsiElement;
-import consulo.language.ast.TokenType;
+import static consulo.language.ast.TokenType.WHITE_SPACE;
 
 public final class PerlPsiUtil {
   private PerlPsiUtil() {
@@ -96,6 +88,7 @@ public final class PerlPsiUtil {
   /**
    * @return list of all meaningful children of the {@code psiElement} inside the {@code rangeInElement} skipping spaces, comments and so on
    */
+  @RequiredReadAction
   public static @NotNull List<PsiElement> getMeaningfulChildrenWithLeafs(@Nullable PsiElement psiElement) {
     return psiElement == null ? Collections.emptyList() :
            getMeaningfulChildrenWithLeafs(psiElement, TextRange.from(0, psiElement.getTextLength()));
@@ -104,6 +97,7 @@ public final class PerlPsiUtil {
   /**
    * @return list of all meaningful children of the {@code psiElement} inside the {@code rangeInElement} skipping spaces, comments and so on
    */
+  @RequiredReadAction
   public static @NotNull List<PsiElement> getMeaningfulChildrenWithLeafs(@Nullable PsiElement psiElement,
                                                                          @Nullable TextRange rangeInElement) {
     if (psiElement == null || rangeInElement == null || rangeInElement.isEmpty()) {
@@ -132,6 +126,7 @@ public final class PerlPsiUtil {
    * @param startWith PsiElement to start from (inclusive)
    * @return list of PerlStringContentElement
    */
+  @RequiredReadAction
   public static Collection<PerlStringContentElement> collectStringElements(@NotNull PsiElement startWith) {
     final List<PerlStringContentElement> result = new ArrayList<>();
     processStringElements(startWith, perlStringContentElement -> {
@@ -146,10 +141,11 @@ public final class PerlPsiUtil {
    *
    * @param startWith element to start with (inclusive)
    */
-  public static void processStringElements(PsiElement startWith, Processor<? super PerlStringContentElement> processor) {
+  @RequiredReadAction
+  public static void processStringElements(PsiElement startWith, Predicate<? super PerlStringContentElement> processor) {
     while (startWith != null) {
       if (startWith instanceof PerlStringContentElement stringContentElement) {
-        processor.process(stringContentElement);
+        processor.test(stringContentElement);
       }
 
       if (startWith.getFirstChild() != null) {
@@ -160,6 +156,7 @@ public final class PerlPsiUtil {
     }
   }
 
+  @RequiredReadAction
   public static @NotNull List<String> collectStringContents(PsiElement startWith) {
     if (startWith == null) {
       return Collections.emptyList();
@@ -170,6 +167,7 @@ public final class PerlPsiUtil {
     return result;
   }
 
+  @RequiredReadAction
   private static void collectStringContentsRecursively(PsiElement run, List<? super String> result) {
     while (run != null) {
       if (run instanceof PerlString) {
@@ -201,7 +199,7 @@ public final class PerlPsiUtil {
     return manipulator;
   }
 
-
+  @RequiredWriteAction
   public static @NotNull PsiElement renameNamedElement(@NotNull PsiNameIdentifierOwner nameIdentifierOwner, @Nullable String newName) {
     renameElement(nameIdentifierOwner.getNameIdentifier(), newName);
     return nameIdentifierOwner;
@@ -210,6 +208,7 @@ public final class PerlPsiUtil {
   /**
    * Renaming PsiElement using manipulator
    */
+  @RequiredWriteAction
   @SuppressWarnings("UnusedReturnValue")
   @Contract("null, _ -> null; !null, null -> !null")
   public static @Nullable PsiElement renameElement(@Nullable PsiElement element, @Nullable String newName) {
@@ -223,6 +222,7 @@ public final class PerlPsiUtil {
   }
 
 
+  @RequiredReadAction
   public static @Nullable PsiElement getNextSignificantSibling(PsiElement element) {
     PsiElement result = element.getNextSibling();
     while (isCommentOrSpace(result)) {
@@ -242,6 +242,7 @@ public final class PerlPsiUtil {
   }
 
   @Contract("null -> null")
+  @RequiredReadAction
   public static @Nullable PsiElement getPrevSignificantSibling(@Nullable PsiElement element) {
     if (element == null) {
       return null;
@@ -286,12 +287,13 @@ public final class PerlPsiUtil {
     }
   }
 
+  @RequiredReadAction
   public static @NotNull List<PsiElement> collectNamespaceMembers(final @NotNull PsiElement rootElement,
                                                                   final @NotNull Class<? extends PsiElement> psiClass
   ) {
     final List<PsiElement> result = new ArrayList<>();
 
-    Processor<PsiElement> processor = element -> {
+    Predicate<PsiElement> processor = element -> {
       if (psiClass.isInstance(element)) {
         result.add(element);
       }
@@ -321,7 +323,7 @@ public final class PerlPsiUtil {
 
   public static boolean processElementsFromStubs(
     @Nullable Stub stub,
-    @Nullable Processor<? super PsiElement> processor,
+    @Nullable Predicate<? super PsiElement> processor,
     @Nullable Class<? extends PsiElement> avoidPsiClass
   ) {
     if (stub == null || processor == null) {
@@ -331,7 +333,7 @@ public final class PerlPsiUtil {
     for (Stub childStub : stub.getChildrenStubs()) {
       ProgressManager.checkCanceled();
       PsiElement childPsi = ((StubElement<?>)childStub).getPsi();
-      if (!processor.process(childPsi)) {
+      if (!processor.test(childPsi)) {
         return false;
       }
 
@@ -346,7 +348,7 @@ public final class PerlPsiUtil {
     if (stub instanceof PerlPolyNamedElementStub<?> polyNamedElementStub) {
       for (PsiElement child : polyNamedElementStub.getPsi().getLightElements()) {
         ProgressManager.checkCanceled();
-        if (!processor.process(child)) {
+        if (!processor.test(child)) {
           return false;
         }
       }
@@ -356,9 +358,10 @@ public final class PerlPsiUtil {
   }
 
 
+  @RequiredReadAction
   public static boolean processElementsFromPsi(
     @Nullable PsiElement element,
-    @Nullable Processor<? super PsiElement> processor,
+    @Nullable Predicate<? super PsiElement> processor,
     @Nullable Class<? extends PsiElement> avoidClass
   ) {
     if (element == null || processor == null) {
@@ -367,7 +370,7 @@ public final class PerlPsiUtil {
 
     for (PsiElement child : element.getChildren()) {
       ProgressManager.checkCanceled();
-      if (!processor.process(child)) {
+      if (!processor.test(child)) {
         return false;
       }
 
@@ -381,7 +384,7 @@ public final class PerlPsiUtil {
     if (element instanceof PerlPolyNamedElement<?> perlPolyNamedElement) {
       for (PerlDelegatingLightNamedElement<?> lightNamedElement : perlPolyNamedElement.getLightElements()) {
         ProgressManager.checkCanceled();
-        if (!processor.process(lightNamedElement)) {
+        if (!processor.test(lightNamedElement)) {
           return false;
         }
       }
@@ -391,12 +394,12 @@ public final class PerlPsiUtil {
   }
 
   @RequiredReadAction
-  public static boolean iteratePsiElementsRight(PsiElement element, Processor<? super PsiElement> processor) {
+  public static boolean iteratePsiElementsRight(PsiElement element, Predicate<? super PsiElement> processor) {
     if (element == null || element instanceof PsiFile) {
       return false;
     }
 
-    if (!processor.process(element)) {
+    if (!processor.test(element)) {
       return false;
     }
 
@@ -410,8 +413,8 @@ public final class PerlPsiUtil {
   }
 
   @RequiredReadAction
-  public static boolean iteratePsiElementsRightDown(@NotNull PsiElement element, @NotNull Processor<? super PsiElement> processor) {
-    boolean result = processor.process(element);
+  public static boolean iteratePsiElementsRightDown(@NotNull PsiElement element, @NotNull Predicate<? super PsiElement> processor) {
+    boolean result = processor.test(element);
     if (result) {
       // checking children
       PsiElement run = element.getFirstChild();
@@ -431,13 +434,13 @@ public final class PerlPsiUtil {
   }
 
   @RequiredReadAction
-  public static boolean processNamespaceStatements(@NotNull PsiElement rootElement, Processor<? super PsiElement> processor) {
+  public static boolean processNamespaceStatements(@NotNull PsiElement rootElement, Predicate<? super PsiElement> processor) {
     PsiElement run = rootElement.getFirstChild();
     boolean result = true;
     while (run != null && result) {
       if (!(run instanceof PerlNamespaceDefinitionWithIdentifier)) {
         if (run instanceof PerlCompositeElement) {
-          result = processor.process(run);
+          result = processor.test(run);
         }
         if (result && run instanceof PerlStatementsContainer) {
           result = processNamespaceStatements(run, processor);
@@ -459,7 +462,8 @@ public final class PerlPsiUtil {
    * @param element   element to start from
    * @param processor processor to process elements
    */
-  public static void processNextRedoLastLabelDeclarations(PsiElement element, Processor<? super PerlLabelDeclaration> processor) {
+  @RequiredReadAction
+  public static void processNextRedoLastLabelDeclarations(PsiElement element, Predicate<? super PerlLabelDeclaration> processor) {
     if (element == null || element instanceof PerlLabelScope) {
       return;
     }
@@ -468,7 +472,7 @@ public final class PerlPsiUtil {
     if (element instanceof PerlLoop) {
       PsiElement prevElement = getPrevSignificantSibling(element);
       if (prevElement instanceof PerlLabelDeclaration labelDeclaration) {
-        if (!processor.process(labelDeclaration)) {
+        if (!processor.test(labelDeclaration)) {
           return;
         }
       }
@@ -482,7 +486,8 @@ public final class PerlPsiUtil {
    * @param element   element to start from
    * @param processor processor to process elements
    */
-  public static void processGotoLabelDeclarations(PsiElement element, Processor<? super PerlLabelDeclaration> processor) {
+  @RequiredReadAction
+  public static void processGotoLabelDeclarations(PsiElement element, Predicate<? super PerlLabelDeclaration> processor) {
     if (element == null) {
       return;
     }
@@ -491,7 +496,7 @@ public final class PerlPsiUtil {
     while (run != null) {
       ProgressManager.checkCanceled();
       if (run instanceof PerlLabelDeclaration perlLabelDeclaration) {
-        if (!processor.process(perlLabelDeclaration)) {
+        if (!processor.test(perlLabelDeclaration)) {
           return;
         }
       }
@@ -510,6 +515,7 @@ public final class PerlPsiUtil {
    * @param element element in question
    * @return check result
    */
+  @RequiredReadAction
   public static boolean isSelfShortcut(PsiElement element) {
     if (element instanceof PsiPerlParenthesisedExpr parenthesisedExpr) {
       return isSelfShortcut(parenthesisedExpr.getExpr());
@@ -543,6 +549,7 @@ public final class PerlPsiUtil {
    * @param statement statement
    * @return check result
    */
+  @RequiredReadAction
   public static boolean isSelfShortcutStatement(PsiPerlStatement statement) {
     if (statement == null) {
       return false;
@@ -574,6 +581,7 @@ public final class PerlPsiUtil {
   /**
    * True iff all elements from provided lists are semantically equals
    */
+  @RequiredReadAction
   public static boolean areElementsSame(@NotNull List<? extends PsiElement> targetElements,
                                         @NotNull List<? extends PsiElement> elementsToCompare) {
     if (targetElements.size() != elementsToCompare.size()) {
@@ -590,6 +598,7 @@ public final class PerlPsiUtil {
   /**
    * @return true iff {@code elementToCompare} is equal to {@code targetElement} or both nulls
    */
+  @RequiredReadAction
   public static boolean areElementsSame(@Nullable PsiElement targetElement, @Nullable PsiElement elementToCompare) {
     if (targetElement == null && elementToCompare == null) {
       return true;
@@ -630,6 +639,7 @@ public final class PerlPsiUtil {
   /**
    * @return true iff nested calls are semantically equal
    */
+  @RequiredReadAction
   private static boolean areNestedCallsSame(@NotNull PerlMethodContainer targetElement, @NotNull PsiElement elementToCompare) {
     if (!(elementToCompare instanceof PerlMethodContainer methodContainer)) {
       return false;
@@ -643,6 +653,7 @@ public final class PerlPsiUtil {
   /**
    * @return true iff regexps are semantically equal
    */
+  @RequiredReadAction
   private static boolean areRegexSame(@NotNull PsiPerlPerlRegex targetElement, @NotNull PsiElement elementTocompare) {
     if (elementTocompare instanceof PerlSimpleRegex simpleRegex) {
       return areElementsSame(targetElement, simpleRegex.getRegex());
@@ -695,6 +706,7 @@ public final class PerlPsiUtil {
   /**
    * @return true iff {@code targetElement} and {@code elementToCompare} are semantically equal simple regexp elements
    */
+  @RequiredReadAction
   private static boolean areMatchRegexElementsSame(@NotNull PerlSimpleRegex targetElement, @NotNull PsiElement elementToCompare) {
     if (isMatchRegex(elementToCompare)) {
       return areElementsSame(targetElement.getRegex(), elementToCompare);
@@ -714,6 +726,7 @@ public final class PerlPsiUtil {
   /**
    * @return true iff cast (deref) {@code targetElement} semantically equals to {@code elementToCompare}. Taking into account blocked and non-blocked versions
    */
+  @RequiredReadAction
   private static boolean areCastElementsSame(@NotNull PerlCastExpression targetElement, @NotNull PsiElement elementToCompare) {
     if (!targetElement.getClass().equals(elementToCompare.getClass())) {
       return false;
@@ -737,6 +750,7 @@ public final class PerlPsiUtil {
   /**
    * @return if {@code block} contains only single statement with single expression, returns it. False otherwise.
    */
+  @RequiredReadAction
   public static @Nullable PsiPerlExpr getSingleBlockExpression(@Nullable PsiPerlBlock block) {
     if (block == null) {
       return null;
@@ -751,6 +765,7 @@ public final class PerlPsiUtil {
   /**
    * @return true iff {@code targetString} is non-qx string and represents the same string as {@code elementToCompare}
    */
+  @RequiredReadAction
   private static boolean areStringElementsSame(@NotNull PerlString targetString, @NotNull PsiElement elementToCompare) {
     boolean isTargetExecutable = targetString instanceof PsiPerlStringXq;
     if (!isTargetExecutable && elementToCompare instanceof PsiPerlPackageExpr && targetString.getChildren().length == 0) {
@@ -812,6 +827,7 @@ public final class PerlPsiUtil {
   /**
    * @return true iff {@code targetElement} equals {@code elementToCompare} in generic way (same tree)
    */
+  @RequiredReadAction
   private static boolean areGenericElementsSame(@NotNull PsiElement targetElement, @NotNull PsiElement elementToCompare) {
     if (!targetElement.getClass().equals(elementToCompare.getClass())) {
       return false;
@@ -857,6 +873,7 @@ public final class PerlPsiUtil {
    * Tries to get stub from passed {@code element} if available
    */
   @Contract("null->null")
+  @RequiredReadAction
   public static @Nullable StubElement<?> getStubFromElement(@Nullable PsiElement element) {
     StubElement<?> stubElement = null;
     if (element instanceof PsiFileImpl psiFile) {
@@ -883,6 +900,7 @@ public final class PerlPsiUtil {
     return sb.toString();
   }
 
+  @RequiredReadAction
   public static @Nullable PsiElement getLightNameIdentifierOwner(@NotNull PsiElement element) {
     PerlPolyNamedElement<?> polyNamedElement = PsiTreeUtil.getParentOfType(element, PerlPolyNamedElement.class);
     if (polyNamedElement == null) {
@@ -898,7 +916,7 @@ public final class PerlPsiUtil {
     return null;
   }
 
-  public abstract static class HeredocProcessor implements Processor<PsiElement> {
+  public abstract static class HeredocProcessor implements Predicate<PsiElement> {
     protected final int lineEndOffset;
 
     public HeredocProcessor(int lineEndOffset) {
@@ -906,6 +924,7 @@ public final class PerlPsiUtil {
     }
   }
 
+  @RequiredReadAction
   @SuppressWarnings("UnusedReturnValue")
   public static boolean processSubElements(@Nullable PsiElement rootElement,
                                            @NotNull PsiElementProcessor<? super PerlSubElement> processor) {
@@ -926,6 +945,7 @@ public final class PerlPsiUtil {
   /**
    * @return composite children of the given {@code psiElement}. If child happens to be lazy parsable, it's children collected instead of it.
    */
+  @RequiredReadAction
   public static @NotNull List<? extends PsiElement> getCompositeChildrenUnwrappingLazy(@Nullable PsiElement psiElement) {
     if (psiElement == null) {
       return Collections.emptyList();
@@ -954,6 +974,7 @@ public final class PerlPsiUtil {
    * bounds, but should be somewhere in this range.
    */
   @Contract(pure = true)
+  @RequiredReadAction
   public static @Nullable <T extends PsiElement> T findElementOfClassAtRange(@NotNull PsiFile file,
                                                                              int startOffset,
                                                                              int endOffset,

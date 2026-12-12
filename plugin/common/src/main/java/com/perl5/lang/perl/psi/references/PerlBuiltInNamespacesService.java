@@ -13,25 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.references;
 
-import consulo.annotation.component.ComponentScope;
-import consulo.annotation.component.ServiceAPI;
-import consulo.annotation.component.ServiceImpl;
-import jakarta.inject.Singleton;
-import jakarta.inject.Inject;
-import consulo.project.Project;
-import consulo.language.psi.PsiManager;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.PerlNamespaceDefinitionElement;
 import com.perl5.lang.perl.psi.impl.PerlBuiltInNamespaceDefinition;
 import com.perl5.lang.perl.util.PerlPackageUtilCore;
+import consulo.annotation.component.ComponentScope;
+import consulo.annotation.component.ServiceAPI;
+import consulo.annotation.component.ServiceImpl;
+import consulo.language.psi.PsiManager;
+import consulo.project.Project;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 @ServiceAPI(ComponentScope.PROJECT)
 @ServiceImpl
@@ -58,9 +57,9 @@ public class PerlBuiltInNamespacesService {
   }
 
   @SuppressWarnings("UnusedReturnValue")
-  public boolean processNamespaces(@NotNull Processor<? super PerlNamespaceDefinitionElement> processor) {
+  public boolean processNamespaces(@NotNull Predicate<? super PerlNamespaceDefinitionElement> processor) {
     for (PerlBuiltInNamespaceDefinition namespaceDefinition : myNamespacesMap.values()) {
-      if (!processor.process(namespaceDefinition)) {
+      if (!processor.test(namespaceDefinition)) {
         return false;
       }
     }

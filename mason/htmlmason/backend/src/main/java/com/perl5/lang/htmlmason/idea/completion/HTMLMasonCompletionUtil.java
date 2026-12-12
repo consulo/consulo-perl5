@@ -13,29 +13,29 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.htmlmason.idea.completion;
 
-import consulo.language.editor.completion.CompletionResultSet;
-import consulo.language.icon.IconDescriptorUpdaters;
-import consulo.language.editor.completion.lookup.LookupElementBuilder;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiManager;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.htmlmason.HTMLMasonUtil;
 import com.perl5.lang.htmlmason.filetypes.HTMLMasonFileType;
 import com.perl5.lang.htmlmason.parser.psi.HTMLMasonCompositeElement;
 import com.perl5.lang.htmlmason.parser.psi.HTMLMasonParametrizedEntity;
 import com.perl5.lang.htmlmason.parser.psi.HTMLMasonSubcomponentDefitnition;
 import com.perl5.lang.htmlmason.parser.psi.impl.HTMLMasonFileImpl;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.editor.completion.CompletionResultSet;
+import consulo.language.editor.completion.lookup.LookupElementBuilder;
+import consulo.language.icon.IconDescriptorUpdaters;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.PsiManager;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 
-import static com.perl5.lang.htmlmason.HTMLMasonSyntaxElements.*;
+import java.util.function.Predicate;
 
+import static com.perl5.lang.htmlmason.HTMLMasonSyntaxElements.*;
 
 public final class HTMLMasonCompletionUtil {
   private HTMLMasonCompletionUtil() {
@@ -47,6 +47,7 @@ public final class HTMLMasonCompletionUtil {
     resultSet.addElement(LookupElementBuilder.create(COMPONENT_SLUG_REQUEST));
   }
 
+  @RequiredReadAction
   public static void fillWithSubcomponents(@NotNull CompletionResultSet resultSet, @NotNull HTMLMasonFileImpl component) {
     for (HTMLMasonCompositeElement element : component.getSubComponentsDefinitions()) {
       assert element instanceof HTMLMasonSubcomponentDefitnition;
@@ -92,7 +93,7 @@ public final class HTMLMasonCompletionUtil {
     }
   }
 
-  protected static class ComponentsFilesCollector implements Processor<VirtualFile> {
+  protected static class ComponentsFilesCollector implements Predicate<VirtualFile> {
     private final String myPrefix;
     private final CompletionResultSet myResultSet;
     private final VirtualFile myRoot;
@@ -109,7 +110,8 @@ public final class HTMLMasonCompletionUtil {
     }
 
     @Override
-    public boolean process(VirtualFile virtualFile) {
+    @RequiredReadAction
+    public boolean test(VirtualFile virtualFile) {
       if (virtualFile.getFileType() == HTMLMasonFileType.INSTANCE) {
         String relPath = VirtualFileUtil.getRelativePath(virtualFile, myRoot);
         if (StringUtil.isNotEmpty(relPath)) {

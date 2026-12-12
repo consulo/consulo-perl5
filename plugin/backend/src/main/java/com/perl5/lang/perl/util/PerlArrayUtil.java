@@ -13,25 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.project.Project;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.SmartList;
 import com.perl5.lang.perl.psi.PerlVariableDeclarationElement;
 import com.perl5.lang.perl.psi.references.PerlImplicitDeclarationsService;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.project.Project;
+import consulo.util.collection.SmartList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.psi.stubs.variables.PerlArrayNamespaceStubIndex.KEY_ARRAY_IN_NAMESPACE;
 import static com.perl5.lang.perl.psi.stubs.variables.PerlArrayStubIndex.KEY_ARRAY;
-
 
 public final class PerlArrayUtil {
   private PerlArrayUtil() {
@@ -82,7 +80,7 @@ public final class PerlArrayUtil {
                                                   @NotNull GlobalSearchScope scope,
                                                   @NotNull String canonicalName,
                                                   boolean processAll,
-                                                  @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+                                                  @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return PerlImplicitDeclarationsService.getInstance(project).processArrays(canonicalName, processor) &&
            PerlVariableUtil.processGlobalVariables(KEY_ARRAY, project, scope, processor, canonicalName, processAll);
   }
@@ -92,9 +90,9 @@ public final class PerlArrayUtil {
                                             @NotNull GlobalSearchScope scope,
                                             @Nullable String namespaceName,
                                             boolean processAll,
-                                            @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+                                            @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     if( namespaceName == null){
-      return PerlImplicitDeclarationsService.getInstance(project).processArrays( processor) &&
+      return PerlImplicitDeclarationsService.getInstance(project).processArrays(processor) &&
              PerlVariableUtil.processGlobalVariables(KEY_ARRAY, project, scope, processor, processAll);
     }
     return PerlImplicitDeclarationsService.getInstance(project).processArraysInNamespace(namespaceName, processor) &&

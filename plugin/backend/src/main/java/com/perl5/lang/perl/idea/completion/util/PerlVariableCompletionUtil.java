@@ -13,20 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.completion.util;
 
-import consulo.language.editor.completion.CompletionUtilCore;
-import consulo.language.editor.completion.lookup.LookupElement;
-import consulo.language.editor.completion.lookup.LookupElementBuilder;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.resolve.PsiScopeProcessor;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
 import com.perl5.PerlBundle;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlExportDescriptor;
 import com.perl5.lang.perl.idea.PerlCompletionWeighter;
@@ -45,14 +33,25 @@ import com.perl5.lang.perl.psi.utils.PerlResolveUtilCore;
 import com.perl5.lang.perl.psi.utils.PerlVariableType;
 import com.perl5.lang.perl.util.*;
 import com.perl5.lang.perl.util.processors.PerlNamespaceEntityProcessor;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.editor.completion.CompletionUtilCore;
+import consulo.language.editor.completion.lookup.LookupElement;
+import consulo.language.editor.completion.lookup.LookupElementBuilder;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.resolve.PsiScopeProcessor;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.project.Project;
+import consulo.ui.image.Image;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import consulo.ui.image.Image;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static com.perl5.PerlIcons.GLOB_GUTTER_ICON;
 
@@ -77,6 +76,7 @@ public class PerlVariableCompletionUtil {
   /**
    * @param sigilToPrepend '_' means we don't need to prepend
    */
+  @RequiredReadAction
   public static boolean processVariableLookupElement(@NotNull PerlVariableDeclarationElement element,
                                                      char sigilToPrepend,
                                                      @NotNull PerlVariableCompletionProcessor completionProcessor) {
@@ -139,6 +139,7 @@ public class PerlVariableCompletionUtil {
         completionProcessor.isFullQualified() ? StringUtil.notNullize(element.getCanonicalName()) : variableName));
   }
 
+  @RequiredReadAction
   public static @Nullable LookupElementBuilder processVariableLookupElement(@NotNull PerlGlobVariableElement typeGlob,
                                                                             boolean withSigil,
                                                                             @NotNull PerlVariableCompletionProcessor variableCompletionProcessor) {
@@ -170,6 +171,7 @@ public class PerlVariableCompletionUtil {
 
       lexicalScope.accept(new PerlCompletionRecursiveVisitor(completionProcessor) {
         @Override
+        @RequiredReadAction
         public void visitPerlVariable(@NotNull PerlVariable perlVariable) {
           if (perlVariable.isValid() &&
               !(perlVariable.getParent() instanceof PerlVariableDeclarationElement) &&
@@ -201,7 +203,7 @@ public class PerlVariableCompletionUtil {
 
   public static void fillWithLexicalVariables(@NotNull PerlVariableCompletionProcessor variableCompletionProcessor) {
     PsiElement perlVariable = variableCompletionProcessor.getLeafParentElement();
-    Processor<PerlVariableDeclarationElement> lookupProcessor = createLexicalLookupProcessor(
+    Predicate<PerlVariableDeclarationElement> lookupProcessor = createLexicalLookupProcessor(
       new PerlDelegatingVariableCompletionProcessor(variableCompletionProcessor) {
         @Override
         public boolean isLexical() {
@@ -219,7 +221,7 @@ public class PerlVariableCompletionUtil {
       }
 
       if (StringUtil.isNotEmpty(variable.getName())) {
-        boolean processResult = lookupProcessor.process(variable);
+        boolean processResult = lookupProcessor.test(variable);
         if (processResult && variable.isGlobalDeclaration()) {
           variableCompletionProcessor.register(variable.getCanonicalNameWithSigil());
         }
@@ -231,12 +233,11 @@ public class PerlVariableCompletionUtil {
     PerlResolveUtilCore.treeWalkUp(variableCompletionProcessor.getLeafElement(), processor);
   }
 
-
   /**
    * @return lookup generator for lexical variables
-   * @see #createLookupGenerator(Processor, boolean, PerlVariableCompletionProcessor)
+   * @see #createLookupGenerator(Predicate, boolean, PerlVariableCompletionProcessor)
    */
-  private static @NotNull Processor<PerlVariableDeclarationElement> createLexicalLookupProcessor(
+  private static @NotNull Predicate<PerlVariableDeclarationElement> createLexicalLookupProcessor(
     @NotNull PerlVariableCompletionProcessor variableCompletionProcessor) {
     return createVariableLookupProcessor(
       new PerlDelegatingVariableCompletionProcessor(variableCompletionProcessor) {
@@ -249,9 +250,9 @@ public class PerlVariableCompletionUtil {
 
   /**
    * @return lookup generator for built-in variables
-   * @see #createLookupGenerator(Processor, boolean, PerlVariableCompletionProcessor)
+   * @see #createLookupGenerator(Predicate, boolean, PerlVariableCompletionProcessor)
    */
-  private static @NotNull Processor<PerlVariableDeclarationElement> createBuiltInVariablesLookupProcessor(
+  private static @NotNull Predicate<PerlVariableDeclarationElement> createBuiltInVariablesLookupProcessor(
     @NotNull PerlVariableCompletionProcessor perlVariableCompletionProcessor) {
     return createVariableLookupProcessor(
       new PerlDelegatingVariableCompletionProcessor(perlVariableCompletionProcessor) {
@@ -265,7 +266,7 @@ public class PerlVariableCompletionUtil {
   /**
    * @return processor of variable declarations, generating lookup elements for them and feeding to the {@code lookupConsumer}
    */
-  private static @NotNull Processor<PerlVariableDeclarationElement> createVariableLookupProcessor(
+  private static @NotNull Predicate<PerlVariableDeclarationElement> createVariableLookupProcessor(
     @NotNull PerlVariableCompletionProcessor completionProcessor) {
 
     PsiElement perlVariable = completionProcessor.getLeafParentElement();
@@ -365,15 +366,15 @@ public class PerlVariableCompletionUtil {
     }
     PsiElement variableNameElement = variableCompletionProcessor.getLeafElement();
     PsiElement perlVariable = variableCompletionProcessor.getLeafParentElement();
-    Processor<PerlVariableDeclarationElement> variableProcessor = createVariableLookupProcessor(variableCompletionProcessor);
-    Processor<PerlVariableDeclarationElement> lookupGenerator = it -> {
+    Predicate<PerlVariableDeclarationElement> variableProcessor = createVariableLookupProcessor(variableCompletionProcessor);
+    Predicate<PerlVariableDeclarationElement> lookupGenerator = it -> {
       if (!variableCompletionProcessor.isFullQualified() && VARIABLES_AVAILABLE_ONLY_WITH_FQN.contains(it.getName())) {
         return variableCompletionProcessor.result();
       }
 
       String idString = it.getCanonicalNameWithSigil();
       if (!variableCompletionProcessor.isRegistered(idString)) {
-        return variableProcessor.process(it);
+        return variableProcessor.test(it);
       }
       return variableCompletionProcessor.result();
     };
@@ -401,7 +402,7 @@ public class PerlVariableCompletionUtil {
                                             PerlArrayUtil.processGlobalArrays(project, resolveScope, namespaceName, false,
                                                                               lookupGenerator));
       default -> {
-        Processor<PerlGlobVariableElement> typeGlobProcessor = typeglob -> variableCompletionProcessor.process(
+        Predicate<PerlGlobVariableElement> typeGlobProcessor = typeglob -> variableCompletionProcessor.process(
           processVariableLookupElement(typeglob, perlVariable instanceof PsiPerlMethod, variableCompletionProcessor));
         yield PerlScalarUtil.processGlobalScalars(project, resolveScope, namespaceName, false, lookupGenerator) &&
               PerlArrayUtil.processGlobalArrays(project, resolveScope, namespaceName, false, lookupGenerator) &&

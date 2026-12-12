@@ -13,17 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.language.psi.stub.StubIndex;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.PerlGlobVariableElement;
 import com.perl5.lang.perl.psi.PsiPerlGlobVariable;
 import com.perl5.lang.perl.psi.stubs.globs.PerlGlobStubIndex;
+import consulo.application.progress.ProgressManager;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.stub.StubIndex;
+import consulo.project.Project;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,9 +29,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.psi.stubs.globs.PerlGlobNamespaceStubIndex.KEY_GLOB_NAMESPACE;
-
 
 public final class PerlGlobUtil {
   private PerlGlobUtil() {
@@ -88,7 +86,7 @@ public final class PerlGlobUtil {
                                      @NotNull GlobalSearchScope scope,
                                      @Nullable String namespaceName,
                                      boolean processAll,
-                                     @NotNull Processor<? super PerlGlobVariableElement> processor) {
+                                     @NotNull Predicate<? super PerlGlobVariableElement> processor) {
     Set<String> namespacesToProcess;
     if (namespaceName == null) {
       namespacesToProcess = new HashSet<>(getDefinedGlobsNames(project));
@@ -102,7 +100,7 @@ public final class PerlGlobUtil {
         ProgressManager.checkCanceled();
         String canonicalName = it.getCanonicalName();
         if (processAll || processedNames.add(canonicalName)) {
-          return processor.process(it);
+          return processor.test(it);
         }
         return true;
       })){
@@ -116,14 +114,14 @@ public final class PerlGlobUtil {
   public static boolean processGlobsByName(@NotNull Project project,
                                            @NotNull GlobalSearchScope scope,
                                            @NotNull String canonicalName,
-                                           @NotNull Processor<? super PerlGlobVariableElement> processor,
+                                           @NotNull Predicate<? super PerlGlobVariableElement> processor,
                                            boolean processAll) {
     Set<String> processedNames = processAll ? null : new HashSet<>();
     return StubIndex.getInstance().processElements(PerlGlobStubIndex.KEY_GLOB, canonicalName, project, scope, PsiPerlGlobVariable.class, it -> {
       ProgressManager.checkCanceled();
       String globName = it.getCanonicalName();
       if (processAll || processedNames.add(globName)) {
-        return processor.process(it);
+        return processor.test(it);
       }
       return true;
     });

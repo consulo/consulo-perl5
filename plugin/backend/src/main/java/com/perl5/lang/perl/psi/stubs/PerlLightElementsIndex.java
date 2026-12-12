@@ -13,16 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.stubs;
 
-import consulo.project.Project;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.impl.PerlPolyNamedElement;
 import com.perl5.lang.perl.psi.light.PerlDelegatingLightNamedElement;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.project.Project;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.function.Predicate;
 
 @SuppressWarnings("rawtypes")
 public abstract class PerlLightElementsIndex<LightPsi extends PsiElement> extends PerlStubIndexBase<PerlPolyNamedElement> {
@@ -53,14 +53,14 @@ public abstract class PerlLightElementsIndex<LightPsi extends PsiElement> extend
   public boolean processLightElements(@NotNull Project project,
                                       @NotNull String keyText,
                                       @NotNull GlobalSearchScope scope,
-                                      @NotNull Processor<? super LightPsi> processor) {
+                                      @NotNull Predicate<? super LightPsi> processor) {
     return processElements(project, keyText, scope, polyNamedElement -> {
       Class<LightPsi> lightPsiClass = getLightPsiClass();
       for (PerlDelegatingLightNamedElement<?> lightNamedElement : ((PerlPolyNamedElement<?>)polyNamedElement).getLightElements()) {
         //noinspection unchecked
         if (lightPsiClass.isInstance(lightNamedElement) &&
             matchesKey(keyText, (LightPsi)lightNamedElement) &&
-            !processor.process((LightPsi)lightNamedElement)) {
+            !processor.test((LightPsi)lightNamedElement)) {
           return false;
         }
       }

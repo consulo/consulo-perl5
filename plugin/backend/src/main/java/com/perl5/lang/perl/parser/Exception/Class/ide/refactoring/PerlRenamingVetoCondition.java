@@ -13,20 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.parser.Exception.Class.ide.refactoring;
 
-import consulo.util.lang.function.Condition;
-import consulo.language.psi.PsiElement;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlPackageProcessor;
 import com.perl5.lang.perl.extensions.packageprocessor.impl.ExceptionClassProcessor;
 import com.perl5.lang.perl.psi.impl.PerlImplicitElement;
 import com.perl5.lang.perl.psi.impl.PerlUseStatementElement;
 import com.perl5.lang.perl.psi.light.PerlLightMethodDefinitionElement;
+import consulo.language.psi.PsiElement;
 
-public class PerlRenamingVetoCondition implements Condition<PsiElement> {
+import java.util.function.Predicate;
+
+public class PerlRenamingVetoCondition implements Predicate<PsiElement> {
   @Override
-  public boolean value(PsiElement element) {
+  public boolean test(PsiElement element) {
     return isVetoed(element);
   }
 

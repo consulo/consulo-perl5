@@ -13,24 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.findusages;
 
+import com.perl5.lang.perl.PerlLanguage;
+import com.perl5.lang.perl.fileTypes.PerlFileTypeScript;
 import consulo.language.cacheBuilder.WordOccurrence;
-import consulo.language.cacheBuilder.WordsScanner;
+import consulo.language.psi.search.UsageSearchContext;
+import consulo.language.psi.stub.FileContent;
 import consulo.language.psi.stub.IdDataConsumer;
 import consulo.language.psi.stub.IdIndexEntry;
 import consulo.language.psi.stub.IdIndexer;
-import consulo.virtualFileSystem.fileType.FileType;
-import consulo.language.psi.search.UsageSearchContext;
-import consulo.application.util.function.Processor;
-import consulo.language.psi.stub.FileContent;
 import consulo.util.lang.CharArrayUtil;
-import com.perl5.lang.perl.PerlLanguage;
-import com.perl5.lang.perl.fileTypes.PerlFileTypeScript;
+import consulo.virtualFileSystem.fileType.FileType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
+import java.util.function.Predicate;
 
 // consulo: IntelliJ ScanningIdIndexer does not exist in Consulo, its processor logic is ported below
 public class PerlIdIndexer implements IdIndexer {
@@ -50,7 +48,7 @@ public class PerlIdIndexer implements IdIndexer {
   }
 
   // consulo: port of IntelliJ ScanningIdIndexer#createProcessor
-  protected @NotNull Processor<WordOccurrence> createProcessor(@NotNull CharSequence chars, @NotNull IdDataConsumer consumer) {
+  protected @NotNull Predicate<WordOccurrence> createProcessor(@NotNull CharSequence chars, @NotNull IdDataConsumer consumer) {
     final char[] charsArray = CharArrayUtil.fromSequenceWithoutCopying(chars);
     return t -> {
       if (charsArray != null && t.getBaseText() == chars) {

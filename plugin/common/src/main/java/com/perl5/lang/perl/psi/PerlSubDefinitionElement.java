@@ -62,7 +62,7 @@ public interface PerlSubDefinitionElement extends PerlSubDefinition, PerlSubElem
     PerlSubArgumentsExtractor extractor = new PerlSubArgumentsExtractor();
     for (PsiElement statement : subBlock.getChildren()) {
       if (statement instanceof PsiPerlStatement perlStatement) {
-        if (!extractor.process(perlStatement)) {
+        if (!extractor.test(perlStatement)) {
           break;
         }
       }

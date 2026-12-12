@@ -13,26 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.findusages;
 
-import consulo.language.cacheBuilder.DefaultWordsScanner;
-import consulo.language.cacheBuilder.WordOccurrence;
-import consulo.language.psi.PsiFile;
-import consulo.language.impl.ast.TreeUtil;
-import consulo.language.ast.IElementType;
-import consulo.language.ast.TokenSet;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.lexer.PerlLexingContext;
 import com.perl5.lang.perl.lexer.PerlTokenSetsEx;
 import com.perl5.lang.perl.lexer.adapters.PerlMergingLexerAdapter;
+import consulo.language.ast.IElementType;
+import consulo.language.ast.TokenSet;
+import consulo.language.cacheBuilder.DefaultWordsScanner;
+import consulo.language.cacheBuilder.WordOccurrence;
+import consulo.language.impl.ast.TreeUtil;
+import consulo.language.psi.PsiFile;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.lexer.PerlTokenSets.*;
 import static com.perl5.lang.perl.parser.PerlElementTypesGenerated.*;
-
 
 public class PerlWordsScanner extends DefaultWordsScanner implements PsiBasedWordScanner {
   private static final TokenSet IGNORE_CODE_TOKENSET = TokenSet.orSet(
@@ -64,7 +61,7 @@ public class PerlWordsScanner extends DefaultWordsScanner implements PsiBasedWor
   }
 
   @Override
-  public void processWordsUsingPsi(@NotNull PsiFile psiFile, @NotNull Processor<? super WordOccurrence> processor) {
+  public void processWordsUsingPsi(@NotNull PsiFile psiFile, @NotNull Predicate<? super WordOccurrence> processor) {
     var fileNode = psiFile.getNode();
     var run = TreeUtil.findFirstLeaf(fileNode);
     if (run == null) {

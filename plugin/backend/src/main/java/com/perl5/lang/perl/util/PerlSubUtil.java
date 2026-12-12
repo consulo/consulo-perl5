@@ -13,15 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.project.Project;
-import consulo.util.lang.ref.Ref;
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.language.psi.stub.StubIndex;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.*;
 import com.perl5.lang.perl.psi.references.PerlImplicitDeclarationsService;
 import com.perl5.lang.perl.psi.stubs.subsdeclarations.PerlSubDeclarationIndex;
@@ -30,11 +23,16 @@ import com.perl5.lang.perl.psi.stubs.subsdefinitions.PerlLightSubDefinitionsInde
 import com.perl5.lang.perl.psi.stubs.subsdefinitions.PerlLightSubDefinitionsReverseIndex;
 import com.perl5.lang.perl.psi.stubs.subsdefinitions.PerlSubDefinitionReverseIndex;
 import com.perl5.lang.perl.psi.stubs.subsdefinitions.PerlSubDefinitionsIndex;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.stub.StubIndex;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.util.lang.ref.SimpleReference;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-
+import java.util.function.Predicate;
 
 public final class PerlSubUtil {
   private PerlSubUtil() {
@@ -79,7 +77,7 @@ public final class PerlSubUtil {
   public static boolean processSubDefinitionsInPackage(@NotNull Project project,
                                                        @NotNull String packageName,
                                                        @NotNull GlobalSearchScope scope,
-                                                       @NotNull Processor<? super PerlSubDefinitionElement> processor) {
+                                                       @NotNull Predicate<? super PerlSubDefinitionElement> processor) {
     return PerlImplicitDeclarationsService.getInstance(project).processSubsInPackage(packageName, processor) &&
            PerlSubDefinitionReverseIndex.getInstance().processElements(project, packageName, scope, processor) &&
            PerlLightSubDefinitionsReverseIndex.getInstance().processLightElements(project, packageName, scope, processor);
@@ -88,14 +86,14 @@ public final class PerlSubUtil {
   public static boolean processSubDeclarationsInPackage(@NotNull Project project,
                                                         @NotNull String packageName,
                                                         @NotNull GlobalSearchScope scope,
-                                                        @NotNull Processor<? super PerlSubDeclarationElement> processor) {
+                                                        @NotNull Predicate<? super PerlSubDeclarationElement> processor) {
     return PerlSubDeclarationReverseIndex.getInstance().processElements(project, packageName, scope, processor);
   }
 
   public static boolean processSubDefinitions(@NotNull Project project,
                                               @NotNull String canonicalName,
                                               @NotNull GlobalSearchScope scope,
-                                              @NotNull Processor<? super PerlSubDefinitionElement> processor) {
+                                              @NotNull Predicate<? super PerlSubDefinitionElement> processor) {
     return PerlImplicitDeclarationsService.getInstance(project).processSubs(canonicalName, processor) &&
            PerlSubDefinitionsIndex.getInstance().processElements(project, canonicalName, scope, processor) &&
            PerlLightSubDefinitionsIndex.getInstance().processLightElements(project, canonicalName, scope, processor);
@@ -104,7 +102,7 @@ public final class PerlSubUtil {
   public static boolean processSubDeclarations(@NotNull Project project,
                                                @NotNull String canonicalName,
                                                @NotNull GlobalSearchScope scope,
-                                               @NotNull Processor<? super PerlSubDeclarationElement> processor) {
+                                               @NotNull Predicate<? super PerlSubDeclarationElement> processor) {
     return PerlSubDeclarationIndex.getInstance().processElements(project, canonicalName, scope, processor);
   }
 
@@ -164,7 +162,7 @@ public final class PerlSubUtil {
   public static boolean processRelatedSubsInPackage(@NotNull Project project,
                                                     @NotNull GlobalSearchScope searchScope,
                                                     @NotNull String packageName,
-                                                    @NotNull Processor<? super PerlCallableElement> processor) {
+                                                    @NotNull Predicate<? super PerlCallableElement> processor) {
     return processSubDefinitionsInPackage(project, packageName, searchScope, processor) &&
            processSubDeclarationsInPackage(project, packageName, searchScope, processor);
   }
@@ -175,7 +173,7 @@ public final class PerlSubUtil {
       return null;
     }
 
-    Ref<PerlSubElement> resultRef = Ref.create();
+    SimpleReference<PerlSubElement> resultRef = SimpleReference.create();
     PerlMroUtil.processCallables(
       subElement.getProject(), subElement.getResolveScope(), subElement.getNamespaceName(), Collections.singleton(subElement.getSubName()),
       true,
@@ -211,13 +209,13 @@ public final class PerlSubUtil {
 
   public static List<PerlSubDefinitionElement> getDirectOverridingSubs(@NotNull PerlSubElement subElement) {
     List<PerlSubDefinitionElement> result = new ArrayList<>();
-    processDirectOverridingSubs(subElement, (Processor<? super PerlSubDefinitionElement>)result::add);
+    processDirectOverridingSubs(subElement, result::add);
     return result;
   }
 
   @SuppressWarnings({"UnusedReturnValue", "SameReturnValue"})
   public static boolean processDirectOverridingSubs(@NotNull PerlSubElement subElement,
-                                                    @NotNull Processor<? super PerlSubDefinitionElement> processor) {
+                                                    @NotNull Predicate<? super PerlSubDefinitionElement> processor) {
     String packageName = subElement.getNamespaceName();
     String subName = subElement.getSubName();
     if (packageName == null || subName == null) {
@@ -236,7 +234,7 @@ public final class PerlSubUtil {
         if (StringUtil.isNotEmpty(childNamespaceName) && recursionSet.add(childNamespaceName)) {
           for (PerlSubDefinitionElement subDefinition : PerlSubUtil.getSubDefinitionsInPackage(project, childNamespaceName)) {
             if (subName.equals(subDefinition.getSubName()) && getDirectSuperMethod(subDefinition) == subElement) {
-              processor.process(subDefinition);
+              processor.test(subDefinition);
               continue NAMESPACE;
             }
           }

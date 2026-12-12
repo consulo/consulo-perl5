@@ -16,6 +16,8 @@
 
 package com.perl5.lang.perl.psi.references;
 
+import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.access.RequiredWriteAction;
 import consulo.document.Document;
 import consulo.util.lang.StringUtil;
 
@@ -42,6 +44,7 @@ public class PerlHeredocReference extends PerlCachingReference<PerlHeredocTermin
   }
 
   @Override
+  @RequiredReadAction
   protected @NotNull ResolveResult[] resolveInner(boolean incompleteCode) {
     PsiElement run = getElement().getPrevSibling();
 
@@ -95,6 +98,7 @@ public class PerlHeredocReference extends PerlCachingReference<PerlHeredocTermin
   }
 
   @Override
+  @RequiredWriteAction
   public PsiElement handleElementRename(@NotNull String newElementName) throws IncorrectOperationException {
     // fixme this is not invoked!
     boolean appendNewLine = StringUtil.equals(myElement.getText(), "\n");
@@ -118,7 +122,7 @@ public class PerlHeredocReference extends PerlCachingReference<PerlHeredocTermin
     }
 
     @Override
-    public boolean process(PsiElement element) {
+    public boolean test(PsiElement element) {
       if (element == null || element.getNode().getStartOffset() >= lineEndOffset) {
         return false;
       }

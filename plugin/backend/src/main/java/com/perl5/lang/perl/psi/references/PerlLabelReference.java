@@ -16,16 +16,17 @@
 
 package com.perl5.lang.perl.psi.references;
 
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiElementResolveResult;
-import consulo.language.psi.ResolveResult;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.PerlLabelDeclaration;
 import com.perl5.lang.perl.psi.PsiPerlGotoExpr;
 import com.perl5.lang.perl.psi.PsiPerlLabelExpr;
 import com.perl5.lang.perl.psi.utils.PerlPsiUtil;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiElementResolveResult;
+import consulo.language.psi.ResolveResult;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.function.Predicate;
 
 
 public class PerlLabelReference extends PerlCachingReference<PsiPerlLabelExpr> {
@@ -52,7 +53,7 @@ public class PerlLabelReference extends PerlCachingReference<PsiPerlLabelExpr> {
     return result == null ? ResolveResult.EMPTY_ARRAY : PsiElementResolveResult.createResults(result);
   }
 
-  protected static class LabelSeeker implements Processor<PerlLabelDeclaration> {
+  protected static class LabelSeeker implements Predicate<PerlLabelDeclaration> {
     protected final String myName;
     protected PerlLabelDeclaration myResult = null;
 
@@ -61,7 +62,7 @@ public class PerlLabelReference extends PerlCachingReference<PsiPerlLabelExpr> {
     }
 
     @Override
-    public boolean process(PerlLabelDeclaration perlLabelDeclaration) {
+    public boolean test(PerlLabelDeclaration perlLabelDeclaration) {
       if (StringUtil.equals(perlLabelDeclaration.getName(), myName)) {
         myResult = perlLabelDeclaration;
         return false;

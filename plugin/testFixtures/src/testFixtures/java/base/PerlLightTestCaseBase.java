@@ -2362,7 +2362,7 @@ public abstract class PerlLightTestCaseBase extends BasePlatformTestCase {
 
   protected void doTestGoToByModel(@NotNull FilteringGotoByModel<?> model,
                                    boolean includeNonProjectFiles,
-                                   @NotNull Condition<? super String> nameFilter) {
+                                   @NotNull Predicate<? super String> nameFilter) {
     CodeInsightTestFixtureImpl.ensureIndexesUpToDate(getProject());
     List<String> acceptableNames = new ArrayList<>(ContainerUtil.filter(model.getNames(includeNonProjectFiles), nameFilter));
     ContainerUtil.sort(acceptableNames);
@@ -3251,7 +3251,7 @@ public abstract class PerlLightTestCaseBase extends BasePlatformTestCase {
     Map<String, AtomicInteger> stat = new HashMap<>();
     Map<String, Set<String>> tokensByType = new HashMap<>();
     Map<IElementType, Set<String>> elementTypesMappings = new HashMap<>();
-    Processor<WordOccurrence> wordsProcessor = wordOccurrence -> {
+    Predicate<WordOccurrence> wordsProcessor = wordOccurrence -> {
       var kind = wordOccurrence.getKind();
       var tagName = kind == null ? "NULL" : kind.getName();
       macros.add(Pair.create(wordOccurrence.getStart(), "<" + tagName + ">"));

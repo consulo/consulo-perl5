@@ -13,22 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.ElementManipulators;
-import consulo.language.psi.PsiElement;
-import consulo.language.ast.TokenSet;
-import consulo.language.psi.PsiUtilCore;
-import consulo.util.lang.function.PairProcessor;
 import com.perl5.lang.perl.parser.PerlElementTypesGenerated;
 import com.perl5.lang.perl.psi.PerlString;
 import com.perl5.lang.perl.psi.PerlStringContentElement;
 import com.perl5.lang.perl.psi.PsiPerlAnonHash;
+import consulo.language.ast.TokenSet;
+import consulo.language.psi.ElementManipulators;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiUtilCore;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.function.BiPredicate;
 
 public final class PerlHashUtilCore {
   public static final Set<String> BUILT_IN = Set.of(
@@ -95,7 +94,7 @@ public final class PerlHashUtilCore {
 
   @SuppressWarnings({"UnusedReturnValue", "StaticMethodOnlyUsedInOneClass"})
   public static boolean processHashElements(@NotNull PsiElement rootElement,
-                                            @NotNull PairProcessor<? super PsiElement, ? super PsiElement> processor) {
+                                            @NotNull BiPredicate<? super PsiElement, ? super PsiElement> processor) {
     return processAsHash(collectHashElements(rootElement), processor);
   }
 
@@ -115,13 +114,13 @@ public final class PerlHashUtilCore {
   }
 
   public static boolean processAsHash(@NotNull List<? extends PsiElement> elements,
-                                      @NotNull PairProcessor<? super PsiElement, ? super PsiElement> processor) {
+                                      @NotNull BiPredicate<? super PsiElement, ? super PsiElement> processor) {
     boolean isKey = true;
     for (int i = 0; i < elements.size(); i++) {
       PsiElement listElement = elements.get(i);
       if (isKey && (listElement instanceof PerlString || listElement instanceof PerlStringContentElement)) {
         i++;
-        if (!processor.process(listElement, i < elements.size() ? elements.get(i) : null)) {
+        if (!processor.test(listElement, i < elements.size() ? elements.get(i) : null)) {
           return false;
         }
       }

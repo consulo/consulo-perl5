@@ -13,30 +13,29 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.references;
 
-import consulo.annotation.component.ComponentScope;
-import consulo.annotation.component.ServiceAPI;
-import consulo.annotation.component.ServiceImpl;
-import jakarta.inject.Singleton;
-import jakarta.inject.Inject;
-import consulo.logging.Logger;
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.language.psi.PsiManager;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.PerlSubDefinitionElement;
 import com.perl5.lang.perl.psi.PerlVariableDeclarationElement;
 import com.perl5.lang.perl.psi.impl.PerlImplicitSubDefinition;
 import com.perl5.lang.perl.psi.impl.PerlImplicitVariableDeclaration;
 import com.perl5.lang.perl.psi.properties.PerlPackageMember;
+import consulo.annotation.component.ComponentScope;
+import consulo.annotation.component.ServiceAPI;
+import consulo.annotation.component.ServiceImpl;
+import consulo.application.progress.ProgressManager;
+import consulo.language.psi.PsiManager;
+import consulo.logging.Logger;
+import consulo.project.Project;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static com.perl5.lang.perl.util.PerlPackageUtilCore.CORE_NAMESPACE;
 import static com.perl5.lang.perl.util.PerlPackageUtilCore.NAMESPACE_SEPARATOR;
@@ -102,19 +101,19 @@ public class PerlImplicitDeclarationsService {
     return mySubsMap.get(canonicalName);
   }
 
-  public boolean processSubsInPackage(@NotNull String packageName, @NotNull Processor<? super PerlSubDefinitionElement> processor) {
-    return processSubs(it -> !packageName.equals(it.getNamespaceName()) || processor.process(it));
+  public boolean processSubsInPackage(@NotNull String packageName, @NotNull Predicate<? super PerlSubDefinitionElement> processor) {
+    return processSubs(it -> !packageName.equals(it.getNamespaceName()) || processor.test(it));
   }
 
-  public boolean processSubs(@NotNull String canonicalName, @NotNull Processor<? super PerlSubDefinitionElement> processor) {
+  public boolean processSubs(@NotNull String canonicalName, @NotNull Predicate<? super PerlSubDefinitionElement> processor) {
     PerlSubDefinitionElement subDefinitionElement = getSub(canonicalName);
-    return subDefinitionElement == null || processor.process(subDefinitionElement);
+    return subDefinitionElement == null || processor.test(subDefinitionElement);
   }
 
-  public boolean processSubs(@NotNull Processor<? super PerlSubDefinitionElement> processor) {
+  public boolean processSubs(@NotNull Predicate<? super PerlSubDefinitionElement> processor) {
     for (PerlImplicitSubDefinition subDefinition : mySubsMap.values()) {
       ProgressManager.checkCanceled();
-      if (!processor.process(subDefinition)) {
+      if (!processor.test(subDefinition)) {
         return false;
       }
     }
@@ -136,53 +135,53 @@ public class PerlImplicitDeclarationsService {
     return myHashesMap.get(canonicalName);
   }
 
-  public boolean processScalars(@NotNull String canonicalName, @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processScalars(@NotNull String canonicalName, @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     PerlVariableDeclarationElement scalar = getScalar(canonicalName);
-    return scalar == null || processor.process(scalar);
+    return scalar == null || processor.test(scalar);
   }
 
-  public boolean processArrays(@NotNull String canonicalName, @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processArrays(@NotNull String canonicalName, @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     PerlVariableDeclarationElement array = getArray(canonicalName);
-    return array == null || processor.process(array);
+    return array == null || processor.test(array);
   }
 
-  public boolean processHashes(@NotNull String canonicalName, @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processHashes(@NotNull String canonicalName, @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     PerlVariableDeclarationElement hash = getHash(canonicalName);
-    return hash == null || processor.process(hash);
+    return hash == null || processor.test(hash);
   }
 
   public boolean processScalarsInNamespace(@NotNull String namespaceName,
-                                           @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
-    return processScalars(it -> !namespaceName.equals(it.getNamespaceName()) || processor.process(it));
+                                           @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
+    return processScalars(it -> !namespaceName.equals(it.getNamespaceName()) || processor.test(it));
   }
 
   public boolean processArraysInNamespace(@NotNull String namespaceName,
-                                          @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
-    return processArrays(it -> !namespaceName.equals(it.getNamespaceName()) || processor.process(it));
+                                          @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
+    return processArrays(it -> !namespaceName.equals(it.getNamespaceName()) || processor.test(it));
   }
 
   public boolean processHashesInNamespace(@NotNull String namespaceName,
-                                          @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
-    return processHashes(it -> !namespaceName.equals(it.getNamespaceName()) || processor.process(it));
+                                          @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
+    return processHashes(it -> !namespaceName.equals(it.getNamespaceName()) || processor.test(it));
   }
 
-  public boolean processScalars(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processScalars(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processVariables(myScalarsMap, processor);
   }
 
-  public boolean processArrays(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processArrays(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processVariables(myArraysMap, processor);
   }
 
-  public boolean processHashes(@NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+  public boolean processHashes(@NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     return processVariables(myHashesMap, processor);
   }
 
   private static boolean processVariables(@NotNull Map<String, ? extends PerlImplicitVariableDeclaration> variablesMap,
-                                          @NotNull Processor<? super PerlVariableDeclarationElement> processor) {
+                                          @NotNull Predicate<? super PerlVariableDeclarationElement> processor) {
     for (PerlImplicitVariableDeclaration variableDeclaration : variablesMap.values()) {
       ProgressManager.checkCanceled();
-      if (!processor.process(variableDeclaration)) {
+      if (!processor.test(variableDeclaration)) {
         return false;
       }
     }

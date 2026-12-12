@@ -13,24 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.psi.stubs;
 
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.language.psi.stub.StringStubIndexExtension;
-import consulo.language.psi.stub.StubIndex;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.extensions.packageprocessor.PerlPackageProcessorService;
 import com.perl5.lang.perl.idea.codeInsight.typeInference.value.serialization.PerlValueBackendHelper;
 import com.perl5.lang.perl.psi.PerlSubCallHandlerVersionService;
 import com.perl5.lang.perl.util.PerlStubUtil;
+import consulo.application.progress.ProgressManager;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.stub.StringStubIndexExtension;
+import consulo.language.psi.stub.StubIndex;
+import consulo.project.Project;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
-
+import java.util.function.Predicate;
 
 public abstract class PerlStubIndexBase<Psi extends PsiElement> extends StringStubIndexExtension<Psi> {
   private static final int VERSION = 9;
@@ -57,10 +55,10 @@ public abstract class PerlStubIndexBase<Psi extends PsiElement> extends StringSt
   public boolean processElements(@NotNull Project project,
                                  @NotNull String keyText,
                                  @NotNull GlobalSearchScope scope,
-                                 @NotNull Processor<? super Psi> processor) {
+                                 @NotNull Predicate<? super Psi> processor) {
     return StubIndex.getInstance().processElements(getKey(), keyText, project, scope, getPsiClass(), element -> {
       ProgressManager.checkCanceled();
-      return processor.process(element);
+      return processor.test(element);
     });
   }
 }

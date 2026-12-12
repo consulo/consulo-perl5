@@ -13,18 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.util;
 
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.util.lang.Pair;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.language.psi.stub.StubIndex;
-import consulo.language.psi.stub.StubIndexKey;
-import consulo.util.lang.ObjectUtil;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.psi.PerlGlobVariableElement;
 import com.perl5.lang.perl.psi.PerlVariable;
 import com.perl5.lang.perl.psi.PerlVariableDeclaration;
@@ -34,11 +24,19 @@ import com.perl5.lang.perl.psi.stubs.variables.PerlArrayStubIndex;
 import com.perl5.lang.perl.psi.stubs.variables.PerlHashStubIndex;
 import com.perl5.lang.perl.psi.stubs.variables.PerlScalarStubIndex;
 import com.perl5.lang.perl.psi.utils.PerlVariableType;
+import consulo.application.progress.ProgressManager;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.stub.StubIndex;
+import consulo.language.psi.stub.StubIndexKey;
+import consulo.project.Project;
+import consulo.util.lang.ObjectUtil;
+import consulo.util.lang.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-
+import java.util.function.Predicate;
 
 public final class PerlVariableUtil {
   private PerlVariableUtil() {
@@ -66,14 +64,14 @@ public final class PerlVariableUtil {
   public static boolean processGlobalVariables(@NotNull StubIndexKey<? super String, PerlVariableDeclarationElement> indexKey,
                                                @NotNull Project project,
                                                @NotNull GlobalSearchScope scope,
-                                               @NotNull Processor<? super PerlVariableDeclarationElement> processor,
+                                               @NotNull Predicate<? super PerlVariableDeclarationElement> processor,
                                                @NotNull String textKey,
                                                boolean onePerName) {
     Set<String> uniqueNames = onePerName ? new HashSet<>() : null;
     return StubIndex.getInstance().processElements(indexKey, textKey, project, scope, PerlVariableDeclarationElement.class, element -> {
       ProgressManager.checkCanceled();
       if (!onePerName || uniqueNames.add(element.getCanonicalName())) {
-        return processor.process(element);
+        return processor.test(element);
       }
       return true;
     });
@@ -87,7 +85,7 @@ public final class PerlVariableUtil {
   public static boolean processGlobalVariables(@NotNull StubIndexKey<String, PerlVariableDeclarationElement> indexKey,
                                                @NotNull Project project,
                                                @NotNull GlobalSearchScope scope,
-                                               @NotNull Processor<? super PerlVariableDeclarationElement> processor,
+                                               @NotNull Predicate<? super PerlVariableDeclarationElement> processor,
                                                boolean processAll) {
     for (String variableName : PerlStubUtil.getAllKeys(indexKey, scope)) {
       if (!processGlobalVariables(indexKey, project, scope, processor, variableName, !processAll)) {
@@ -119,7 +117,7 @@ public final class PerlVariableUtil {
       ObjectUtil.notNull(perlVariable.getExplicitNamespaceName(), PerlPackageUtilCore.getContextNamespaceName(perlVariable));
     String fullQualifiedName = PerlPackageUtilCore.join(namespaceName, variableName);
 
-    Processor<PerlVariableDeclarationElement> variableProcessor = it -> {
+    Predicate<PerlVariableDeclarationElement> variableProcessor = it -> {
       if (!it.equals(parent)) {
         result.add(it);
       }

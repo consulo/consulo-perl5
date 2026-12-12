@@ -13,17 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.perl.idea.codeInsight.typeInference.value.serialization;
 
-import consulo.project.Project;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiNamedElement;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.perl.idea.codeInsight.typeInference.value.*;
 import com.perl5.lang.perl.util.PerlMroUtil;
 import com.perl5.lang.perl.util.PerlPackageUtilCore;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiNamedElement;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.project.Project;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +29,7 @@ import java.io.IOException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 
 public final class PerlCallObjectValueBackendHelper extends PerlCallValueBackendHelper<PerlCallObjectValue> {
@@ -66,7 +65,7 @@ public final class PerlCallObjectValueBackendHelper extends PerlCallValueBackend
                                     @Nullable PsiElement contextElement,
                                     @NotNull Set<String> namespaceNames,
                                     @NotNull Set<String> subNames,
-                                    @NotNull Processor<? super PsiNamedElement> processor) {
+                                    @NotNull Predicate<? super PsiNamedElement> processor) {
     for (String contextNamespace : namespaceNames) {
       for (String currentNamespaceName : PerlMroUtil.getLinearISA(
         project,

@@ -13,18 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.htmlmason;
 
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiManager;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.language.psi.stub.StubIndex;
-import consulo.application.util.function.Processor;
 import com.perl5.lang.htmlmason.idea.configuration.HTMLMasonSettings;
 import com.perl5.lang.htmlmason.idea.configuration.HTMLMasonSourceRootType;
 import com.perl5.lang.htmlmason.parser.psi.*;
@@ -33,13 +23,21 @@ import com.perl5.lang.htmlmason.parser.stubs.HTMLMasonFlagsStubIndex;
 import com.perl5.lang.perl.idea.project.PerlProjectManager;
 import com.perl5.lang.perl.psi.utils.PerlSubArgument;
 import com.perl5.lang.perl.util.PerlSubUtilCore;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.PsiManager;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.stub.StubIndex;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 import static consulo.virtualFileSystem.util.VirtualFileUtil.VFS_SEPARATOR_CHAR;
-
 
 public final class HTMLMasonUtil {
   private HTMLMasonUtil() {
@@ -294,7 +292,7 @@ public final class HTMLMasonUtil {
   }
 
   public static boolean processMethodDefinitionsInThisOrParents(@NotNull HTMLMasonFileImpl masonFile,
-                                                                Processor<? super HTMLMasonMethodDefinition> processor,
+                                                                Predicate<? super HTMLMasonMethodDefinition> processor,
                                                                 Set<? super HTMLMasonFileImpl> recursionSet) {
     if (recursionSet.contains(masonFile)) {
       return false;
@@ -312,7 +310,7 @@ public final class HTMLMasonUtil {
 
   @SuppressWarnings("UnusedReturnValue")
   public static boolean processMethodDefinitionsInThisOrParents(@NotNull HTMLMasonFileImpl masonFile,
-                                                                Processor<? super HTMLMasonMethodDefinition> processor) {
+                                                                Predicate<? super HTMLMasonMethodDefinition> processor) {
     return processMethodDefinitionsInThisOrParents(masonFile, processor, new HashSet<>());
   }
 

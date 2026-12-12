@@ -13,34 +13,35 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.perl5.lang.mason2.idea.completion;
 
+import com.perl5.lang.htmlmason.MasonCoreUtil;
+import com.perl5.lang.mason2.Mason2Util;
+import com.perl5.lang.mason2.filetypes.MasonPurePerlComponentFileType;
+import com.perl5.lang.mason2.psi.impl.MasonFileImpl;
+import com.perl5.lang.perl.idea.completion.providers.PerlCompletionProvider;
+import com.perl5.lang.perl.psi.PerlString;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.language.editor.completion.CompletionInitializationContext;
 import consulo.language.editor.completion.CompletionParameters;
 import consulo.language.editor.completion.CompletionResultSet;
 import consulo.language.editor.completion.lookup.LookupElementBuilder;
-import consulo.virtualFileSystem.fileType.FileType;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
 import consulo.language.psi.ElementManipulators;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.util.ProcessingContext;
-import consulo.application.util.function.Processor;
-import com.perl5.lang.htmlmason.MasonCoreUtil;
-import com.perl5.lang.mason2.filetypes.MasonPurePerlComponentFileType;
-import com.perl5.lang.mason2.Mason2Util;
-import com.perl5.lang.mason2.psi.impl.MasonFileImpl;
-import com.perl5.lang.perl.idea.completion.providers.PerlCompletionProvider;
-import com.perl5.lang.perl.psi.PerlString;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.fileType.FileType;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.function.Predicate;
 
 public class MasonComponentsCompletionProvider extends PerlCompletionProvider {
   @Override
+  @RequiredReadAction
   public void addCompletions(@NotNull CompletionParameters parameters,
                                 @NotNull ProcessingContext context,
                                 @NotNull CompletionResultSet result) {
@@ -64,7 +65,7 @@ public class MasonComponentsCompletionProvider extends PerlCompletionProvider {
         if (containingFile != null && (containingDir = containingFile.getParent()) != null) {
           VirtualFileUtil.processFilesRecursively(containingDir, new MasonRootsProcessor(containingDir) {
             @Override
-            public boolean process(VirtualFile virtualFile) {
+            public boolean test(VirtualFile virtualFile) {
               FileType fileType = virtualFile.getFileType();
               if (fileType instanceof MasonPurePerlComponentFileType && !containingFile.equals(virtualFile)) {
                 String relativePath = VirtualFileUtil.getRelativePath(virtualFile, getRoot());
@@ -85,7 +86,7 @@ public class MasonComponentsCompletionProvider extends PerlCompletionProvider {
       for (VirtualFile componentRoot : Mason2Util.getComponentRoots(project)) {
         VirtualFileUtil.processFilesRecursively(componentRoot, new MasonRootsProcessor(componentRoot) {
           @Override
-          public boolean process(VirtualFile virtualFile) {
+          public boolean test(VirtualFile virtualFile) {
             FileType fileType = virtualFile.getFileType();
             if (fileType instanceof MasonPurePerlComponentFileType) {
               String relativePath = VirtualFileUtil.getRelativePath(virtualFile, getRoot());
@@ -103,7 +104,7 @@ public class MasonComponentsCompletionProvider extends PerlCompletionProvider {
     }
   }
 
-  public abstract static class MasonRootsProcessor implements Processor<VirtualFile> {
+  public abstract static class MasonRootsProcessor implements Predicate<VirtualFile> {
     private final VirtualFile myRoot;
 
     public MasonRootsProcessor(VirtualFile myRoot) {
