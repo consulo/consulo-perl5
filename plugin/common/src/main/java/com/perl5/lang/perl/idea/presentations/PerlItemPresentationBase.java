@@ -49,7 +49,7 @@ public abstract class PerlItemPresentationBase implements ColoredItemPresentatio
   }
 
   @Override
-  public @Nullable Image getIcon(boolean unused) {
+  public @Nullable Image getIcon() {
     return IconDescriptorUpdaters.getIcon(myElement, 0);
   }
 

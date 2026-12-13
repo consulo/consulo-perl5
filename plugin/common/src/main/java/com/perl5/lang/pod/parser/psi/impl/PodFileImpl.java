@@ -128,7 +128,7 @@ public class PodFileImpl extends PsiFileBase implements PodFile {
 
   @Override
   @RequiredReadAction
-  public @Nullable Image getIcon(boolean unused) {
+  public @Nullable Image getIcon() {
     return getFileType().getIcon();
   }
 

@@ -54,7 +54,7 @@ public class PerlSdkLibrary implements ItemPresentation {
   }
 
   @Override
-  public @Nullable Image getIcon(boolean unused) {
+  public @Nullable Image getIcon() {
     return mySdk == null ? null : ((SdkType)mySdk.getSdkType()).getIcon();
   }
 

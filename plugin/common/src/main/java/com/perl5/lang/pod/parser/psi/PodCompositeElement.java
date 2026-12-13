@@ -73,7 +73,7 @@ public interface PodCompositeElement extends PsiElement, PodRenderableElement, I
 
   @Override
   @RequiredReadAction
-  default @Nullable Image getIcon(boolean unused) {
+  default @Nullable Image getIcon() {
     PsiFile file = getContainingFile();
     return file == null ? null : IconDescriptorUpdaters.getIcon(file, 0);
   }

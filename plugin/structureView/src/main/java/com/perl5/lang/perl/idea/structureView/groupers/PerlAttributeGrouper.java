@@ -147,7 +147,7 @@ public class PerlAttributeGrouper implements Grouper, ActionPresentation {
     }
 
     @Override
-    public @Nullable Image getIcon(boolean unused) {
+    public @Nullable Image getIcon() {
       return PerlIcons.ATTRIBUTE_GUTTER_ICON;
     }
 

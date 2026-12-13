@@ -155,7 +155,7 @@ public class PerlFileImpl extends PsiFileBase implements PerlFile {
   }
 
   @Override
-  public @Nullable Image getIcon(boolean unused) {
+  public @Nullable Image getIcon() {
     return getFileType().getIcon();
   }
 

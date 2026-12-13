@@ -71,7 +71,7 @@ public abstract class PodStubBasedTitledSection extends PodStubBasedSection impl
 
   @Override
   @RequiredReadAction
-  public @Nullable Image getIcon(boolean unused) {
+  public @Nullable Image getIcon() {
     return IconDescriptorUpdaters.getIcon(getContainingFile(), 0);
   }
 
