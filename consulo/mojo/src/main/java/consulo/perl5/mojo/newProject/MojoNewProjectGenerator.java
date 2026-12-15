@@ -217,7 +217,7 @@ final class MojoNewProjectGenerator {
     if (mainFile != null) {
       myUIAccess.give(() -> {
         if (!myProject.isDisposed() && mainFile.isValid()) {
-          FileEditorManager.getInstance(myProject).openFile(mainFile, true);
+          FileEditorManager.getInstance(myProject).openFileAsync(mainFile, true);
         }
       });
     }

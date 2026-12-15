@@ -16,6 +16,10 @@
 
 package com.perl5.lang.perl.profiler.parser.frames;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.Navigatable;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.localize.LocalizeValue;
 import consulo.navigation.OpenFileDescriptorFactory;
@@ -122,22 +126,21 @@ class PerlAnonStubStackElement extends PerlCallStackElement {
       }
 
       @Override
-      @RequiredReadAction
-      public void navigate(boolean requestFocus) {
-        var documentManager = PsiDocumentManager.getInstance(project);
-        var document = documentManager.getDocument(psiFile);
-        if (document == null) {
-          return;
-        }
-        var startOffset = document.getLineStartOffset(myLineNumber - 1);
-        var subExpr = PsiTreeUtil.findElementOfClassAtOffset(psiFile, startOffset, PsiPerlExprImpl.class, false);
-        if (subExpr != null) {
-          subExpr.navigate(requestFocus);
-        }
-        else {
-          // consulo: OpenFileDescriptor is an interface in Consulo, created by OpenFileDescriptorFactory
-          OpenFileDescriptorFactory.getInstance(project).newBuilder(virtualFile).offset(startOffset).build().navigate(requestFocus);
-        }
+      public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+          return Navigatable.navigationTo(request -> {
+              var documentManager = PsiDocumentManager.getInstance(project);
+              var document = documentManager.getDocument(psiFile);
+              if (document == null) {
+                  return null;
+              }
+              var startOffset = document.getLineStartOffset(myLineNumber - 1);
+              var subExpr = PsiTreeUtil.findElementOfClassAtOffset(psiFile, startOffset, PsiPerlExprImpl.class, false);
+              if (subExpr != null) {
+                  return subExpr;
+              }
+              // consulo: OpenFileDescriptor is an interface in Consulo, created by OpenFileDescriptorFactory
+              return OpenFileDescriptorFactory.getInstance(project).newBuilder(virtualFile).offset(startOffset).build();
+          });
       }
     });
   }

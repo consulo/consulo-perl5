@@ -16,6 +16,11 @@
 
 package com.perl5.lang.perl.psi;
 
+import consulo.annotation.access.RequiredReadAction;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import consulo.language.ast.ASTNode;
 import consulo.language.Language;
 import consulo.project.Project;
@@ -372,17 +377,14 @@ public class PerlDelegatingFakeElement extends FakePsiElement {
   }
 
   @Override
-  public void navigate(boolean requestFocus) {
-    myDelegate.navigate(requestFocus);
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return myDelegate.navigateAsync();
   }
 
   @Override
-  public boolean canNavigate() {
-    return myDelegate.canNavigate();
+  @RequiredReadAction
+  public NavigateOptions calcNavigateOptions() {
+    return myDelegate.calcNavigateOptions();
   }
 
-  @Override
-  public boolean canNavigateToSource() {
-    return myDelegate.canNavigateToSource();
-  }
 }

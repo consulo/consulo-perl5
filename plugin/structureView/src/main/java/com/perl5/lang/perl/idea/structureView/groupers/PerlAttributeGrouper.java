@@ -16,6 +16,11 @@
 
 package com.perl5.lang.perl.idea.structureView.groupers;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.perl5.PerlBundle;
 import com.perl5.PerlIcons;
 import com.perl5.lang.perl.idea.structureView.elements.PerlStructureViewElement;
@@ -163,26 +168,16 @@ public class PerlAttributeGrouper implements Grouper, ActionPresentation {
     }
 
     @Override
-    @RequiredReadAction
-    public void navigate(boolean requestFocus) {
-      PerlSubCallElement element = mySubCallElementPointer.getElement();
-      if (element != null) {
-        element.navigate(requestFocus);
-      }
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.navigationTo(request -> mySubCallElementPointer.getElement());
     }
 
     @Override
     @RequiredReadAction
-    public boolean canNavigate() {
-      PerlSubCallElement element = mySubCallElementPointer.getElement();
-      return element != null && element.canNavigate();
+    public NavigateOptions calcNavigateOptions() {
+        PerlSubCallElement element = mySubCallElementPointer.getElement();
+        return element == null ? NavigateOptions.NONE : element.calcNavigateOptions();
     }
 
-    @Override
-    @RequiredReadAction
-    public boolean canNavigateToSource() {
-      PerlSubCallElement element = mySubCallElementPointer.getElement();
-      return element != null && element.canNavigateToSource();
-    }
   }
 }

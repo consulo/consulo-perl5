@@ -16,6 +16,11 @@
 
 package com.perl5.lang.perl.psi.light;
 
+import consulo.language.psi.PsiNavigationSupport;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.Navigatable;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.access.RequiredWriteAction;
 import consulo.localize.LocalizeValue;
@@ -127,15 +132,10 @@ public class PerlDelegatingLightNamedElement<Delegate extends PerlPolyNamedEleme
   }
 
   @Override
-  @RequiredReadAction
-  public void navigate(boolean requestFocus) {
-    PsiElement nameIdentifier = getNameIdentifier();
-    if (nameIdentifier instanceof NavigatablePsiElement navigatablePsiElement) {
-      navigatablePsiElement.navigate(requestFocus);
-    }
-    else {
-      super.navigate(requestFocus);
-    }
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return Navigatable.navigationTo(request -> getNameIdentifier() instanceof NavigatablePsiElement navigatablePsiElement
+      ? navigatablePsiElement
+      : PsiNavigationSupport.getInstance().getDescriptor(this));
   }
 
   public boolean isImplicit() {

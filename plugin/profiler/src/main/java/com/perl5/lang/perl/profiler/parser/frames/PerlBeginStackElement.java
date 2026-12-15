@@ -16,6 +16,9 @@
 
 package com.perl5.lang.perl.profiler.parser.frames;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
 import consulo.navigation.OpenFileDescriptorFactory;
 import consulo.application.progress.ProgressManager;
 import consulo.project.Project;
@@ -101,10 +104,10 @@ class PerlBeginStackElement extends PerlCallStackElement {
             if (myNamespaceName.equals(PerlPackageUtilCore.getContextNamespaceName(namedBlockAtOffset))) {
               result.add(new PerlTargetElementWrapper(namedBlockAtOffset) {
                 @Override
-                public void navigate(boolean requestFocus) {
-                  // consulo: OpenFileDescriptor is an interface in Consulo, created by OpenFileDescriptorFactory
-                  OpenFileDescriptorFactory.getInstance(getProject()).newBuilder(psiFile.getVirtualFile()).offset(startOffset).build()
-                    .navigate(requestFocus);
+                public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+                    // consulo: OpenFileDescriptor is an interface in Consulo, created by OpenFileDescriptorFactory
+                    return OpenFileDescriptorFactory.getInstance(getProject()).newBuilder(psiFile.getVirtualFile()).offset(startOffset).build()
+                        .navigateAsync();
                 }
               });
             }
