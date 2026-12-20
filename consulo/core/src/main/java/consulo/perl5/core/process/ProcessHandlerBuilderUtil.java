@@ -5,7 +5,7 @@ import consulo.process.ExecutionException;
 import consulo.process.ProcessHandlerBuilder;
 import consulo.process.ProcessHandlerBuilderFactory;
 import consulo.process.cmd.GeneralCommandLine;
-import consulo.util.lang.function.ThrowableSupplier;
+import consulo.util.lang.function.ThrowingSupplier;
 
 /**
  * Plugin-side replacement of IntelliJ process handler constructors accepting an existing {@link Process}
@@ -22,11 +22,11 @@ public final class ProcessHandlerBuilderUtil {
    * from the {@code commandLine}. The process is created on {@link ProcessHandlerBuilder#build()}.
    */
   public static ProcessHandlerBuilder newBuilder(GeneralCommandLine commandLine,
-                                                 ThrowableSupplier<Process, ExecutionException> processCreator) {
+                                                 ThrowingSupplier<Process, ExecutionException> processCreator) {
     GeneralCommandLine processCommandLine = new GeneralCommandLine(commandLine) {
       @Override
       public Process createProcess() throws ExecutionException {
-        return processCreator.get();
+        return processCreator.getWithException();
       }
     };
     return Application.get().getInstance(ProcessHandlerBuilderFactory.class).newBuilder(processCommandLine);
