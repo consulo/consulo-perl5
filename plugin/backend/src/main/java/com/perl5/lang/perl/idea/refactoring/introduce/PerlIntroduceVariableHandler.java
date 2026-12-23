@@ -36,6 +36,7 @@ import consulo.language.editor.refactoring.action.RefactoringActionHandler;
 import consulo.language.editor.refactoring.action.RefactoringActionHandlerFactory;
 import consulo.language.editor.refactoring.RefactoringBundle;
 import consulo.language.editor.refactoring.introduce.inplace.OccurrencesChooser;
+import consulo.language.editor.refactoring.localize.RefactoringLocalize;
 import consulo.language.editor.refactoring.event.RefactoringEventData;
 import consulo.language.editor.refactoring.event.RefactoringEventListener;
 import consulo.language.editor.refactoring.rename.PsiElementRenameHandler;
@@ -81,7 +82,7 @@ public class PerlIntroduceVariableHandler implements RefactoringActionHandler {
               selectOccurrences(target, editor, file);
             }
           },
-          PerlBundle.message("perl.introduce.expressions"),
+          RefactoringLocalize.introduceTargetChooserExpressionsTitle(),
           -1);
       }
     }
