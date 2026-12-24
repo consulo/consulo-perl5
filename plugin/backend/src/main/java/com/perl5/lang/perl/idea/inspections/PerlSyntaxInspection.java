@@ -19,6 +19,7 @@ package com.perl5.lang.perl.idea.inspections;
 import consulo.language.editor.DaemonCodeAnalyzer;
 import consulo.language.editor.inspection.FileModifier;
 import consulo.language.editor.intention.HighPriorityAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemHighlightType;
@@ -371,10 +372,9 @@ public class PerlSyntaxInspection extends PerlInspection {
             return LocalizeValue.localizeTODO(PerlBundle.message("perl.quickfix.change.language.level"));
           }
 
-          // TODO consulo: no IntentionPreviewInfo/generatePreview in Consulo; upstream returned IntentionPreviewInfo.EMPTY, null disables preview
           @Override
-          public @Nullable FileModifier getFileModifierForPreview(@NotNull PsiFile target) {
-            return null;
+          public @NotNull IntentionPreviewInfo generatePreview(@NotNull Project project, @NotNull ProblemDescriptor previewDescriptor) {
+            return IntentionPreviewInfo.EMPTY;
           }
 
           @Override

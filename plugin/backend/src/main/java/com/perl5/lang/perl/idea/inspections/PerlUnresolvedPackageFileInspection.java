@@ -111,6 +111,11 @@ public class PerlUnresolvedPackageFileInspection extends PerlInspection {
     public void applyFix(@NotNull Project project, @NotNull ProblemDescriptor descriptor) {
       myAdapter.queueInstall(myPackageName);
     }
+
+    @Override
+    public boolean startInWriteAction() {
+      return false;
+    }
   }
 
   // consulo: metadata from upstream <localInspection> registration in perl5.plugin.backend.main.xml
