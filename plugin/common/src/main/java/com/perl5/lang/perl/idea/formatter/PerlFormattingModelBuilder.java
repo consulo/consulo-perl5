@@ -22,6 +22,7 @@ import consulo.language.codeStyle.Block;
 import consulo.language.codeStyle.FormattingContext;
 import consulo.language.codeStyle.FormattingModel;
 import consulo.language.codeStyle.FormattingModelBuilder;
+import consulo.language.codeStyle.FormattingModelProvider;
 import consulo.language.ast.ASTNode;
 import consulo.logging.Logger;
 import consulo.util.dataholder.Key;
@@ -66,7 +67,11 @@ public class PerlFormattingModelBuilder implements FormattingModelBuilder {
       range = computeFormattingRange(element.getContainingFile(), range);
     }
     PerlFormattingBlock rootBlock = new PerlFormattingBlock(element.getNode(), new PurePerlFormattingContext(formattingContext, range));
-    PerlDocumentBasedFormattingModel model = new PerlDocumentBasedFormattingModel(rootBlock, element, settings);
+    PsiFile file = element.getContainingFile();
+    // without a document of the file the changes have to go to the tree, like for the sample of the settings
+    FormattingModel model = file.getViewProvider().isEventSystemEnabled()
+                            ? new PerlDocumentBasedFormattingModel(rootBlock, element, settings)
+                            : FormattingModelProvider.createFormattingModelForPsiFile(file, rootBlock, settings);
     if (LOG.isDebugEnabled()) {
       logger.debug("Created model for: ", element.getNode(),
                    "; range: ", range,

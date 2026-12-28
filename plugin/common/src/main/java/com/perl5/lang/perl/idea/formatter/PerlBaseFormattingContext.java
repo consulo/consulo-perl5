@@ -22,6 +22,7 @@ import consulo.document.Document;
 import consulo.application.util.NotNullLazyValue;
 import consulo.document.util.TextRange;
 import consulo.language.codeStyle.CodeStyleSettings;
+import consulo.language.psi.PsiFile;
 import com.perl5.lang.perl.idea.formatter.blocks.PerlAstBlock;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,6 +31,7 @@ import consulo.language.codeStyle.Alignment;
 import consulo.language.codeStyle.Block;
 import consulo.language.codeStyle.ChildAttributes;
 import consulo.language.codeStyle.FormattingContext;
+import consulo.language.codeStyle.FormattingDocumentModel;
 import consulo.language.codeStyle.FormattingMode;
 import consulo.language.codeStyle.Indent;
 import consulo.language.codeStyle.Spacing;
@@ -45,7 +47,11 @@ public abstract class PerlBaseFormattingContext {
 
   public PerlBaseFormattingContext(@NotNull FormattingContext formattingContext) {
     myFormattingContext = formattingContext;
-    myDocument = myFormattingContext.getContainingFile().getViewProvider().getDocument();
+    PsiFile file = myFormattingContext.getContainingFile();
+    // the document of a file which is only text knows nothing about changes of its tree, the preformatter may have made some
+    myDocument = file.getViewProvider().isEventSystemEnabled()
+                 ? file.getViewProvider().getDocument()
+                 : FormattingDocumentModel.create(file).getDocument();
   }
 
   protected final @NotNull FormattingContext getFormattingContext() {

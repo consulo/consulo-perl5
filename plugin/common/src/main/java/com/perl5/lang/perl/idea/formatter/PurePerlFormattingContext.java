@@ -38,7 +38,8 @@ import consulo.util.collection.MultiMap;
 import com.perl5.lang.perl.PerlLanguage;
 import com.perl5.lang.perl.idea.formatter.blocks.PerlAstBlock;
 import com.perl5.lang.perl.idea.formatter.blocks.PerlSyntheticBlock;
-import com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyleSettings;
+import com.perl5.lang.perl.idea.formatter.settings.PerlAssignmentAlignment;
+import com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyle;
 import com.perl5.lang.perl.lexer.PerlTokenSets;
 import com.perl5.lang.perl.psi.PerlInterpolationContainer;
 import com.perl5.lang.perl.psi.PerlSignatureElement;
@@ -57,7 +58,6 @@ import java.util.Map;
 import static consulo.language.codeStyle.WrapType.*;
 import static consulo.language.codeStyle.CommonCodeStyleSettings.*;
 import static com.perl5.lang.perl.idea.formatter.PerlFormattingTokenSets.*;
-import static com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyleSettings.OptionalConstructions.*;
 import static com.perl5.lang.perl.lexer.PerlTokenSets.*;
 import static com.perl5.lang.perl.parser.PerlElementTypesGenerated.*;
 import consulo.language.codeStyle.ASTBlock;
@@ -69,6 +69,7 @@ import consulo.language.codeStyle.Spacing;
 import consulo.language.codeStyle.SpacingBuilder;
 import consulo.language.codeStyle.Wrap;
 import consulo.language.codeStyle.WrapType;
+import consulo.language.codeStyle.property.CodeStyleValues;
 
 public class PurePerlFormattingContext extends PerlBaseFormattingContext {
   private static final Logger LOG = Logger.getInstance(PurePerlFormattingContext.class);
@@ -219,8 +220,8 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
     return getCodeStyleSettings().getCommonSettings(PerlLanguage.INSTANCE);
   }
 
-  public @NotNull PerlCodeStyleSettings getPerlSettings() {
-    return getCodeStyleSettings().getCustomSettings(PerlCodeStyleSettings.class);
+  public @NotNull CodeStyleValues getPerlSettings() {
+    return PerlCodeStyle.of(getCodeStyleSettings());
   }
 
   public @NotNull PerlIndentProcessor getIndentProcessor() {
@@ -433,10 +434,10 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
     ASTNode parentNode = childNode.getTreeParent();
     IElementType parentNodeType = PsiUtilCore.getElementType(parentNode);
     IElementType childNodeType = PsiUtilCore.getElementType(childNode);
-    PerlCodeStyleSettings perlCodeStyleSettings = getPerlSettings();
+    CodeStyleValues perlCodeStyleSettings = getPerlSettings();
     var commonCodeStyleSettings = getSettings();
 
-    if (perlCodeStyleSettings.ALIGN_RIGHTWARD_CALLS && isRightwardCall(childNode)) {
+    if (perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_RIGHTWARD_CALLS) && isRightwardCall(childNode)) {
       var alignment = getRightwardCallAlignment(childNode, false);
       if (alignment != null) {
         return alignment;
@@ -445,14 +446,14 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
 
     if (childNodeType == FAT_COMMA &&
         parentNodeType == COMMA_SEQUENCE_EXPR &&
-        perlCodeStyleSettings.ALIGN_FAT_COMMA) {
+        perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_FAT_COMMA)) {
       return myOperatorsAlignmentsMap.get(parentNode);
     }
     else if (parentNodeType == TERNARY_EXPR && commonCodeStyleSettings.ALIGN_MULTILINE_TERNARY_OPERATION) {
       return myElementsALignmentsMap.get(parentNode);
     }
     else if (parentNodeType == DEREF_EXPR && commonCodeStyleSettings.ALIGN_MULTILINE_CHAINED_METHODS) {
-      if (perlCodeStyleSettings.METHOD_CALL_CHAIN_SIGN_NEXT_LINE) {
+      if (perlCodeStyleSettings.get(PerlCodeStyle.METHOD_CALL_CHAIN_SIGN_NEXT_LINE)) {
         if (childNodeType == OPERATOR_DEREFERENCE) {
           return myOperatorsAlignmentsMap.get(parentNode);
         }
@@ -463,14 +464,14 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
         }
       }
     }
-    else if (childNodeType == STRING_BARE && parentNodeType == STRING_LIST && perlCodeStyleSettings.ALIGN_QW_ELEMENTS) {
+    else if (childNodeType == STRING_BARE && parentNodeType == STRING_LIST && perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_QW_ELEMENTS)) {
       return myStringListAlignmentMap.get(parentNode).get(childNode);
     }
-    else if (childNodeType == COMMENT_LINE && perlCodeStyleSettings.ALIGN_COMMENTS_ON_CONSEQUENT_LINES) {
+    else if (childNodeType == COMMENT_LINE && perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_COMMENTS_ON_CONSEQUENT_LINES)) {
       return getLineCommentAlignment(childNode);
     }
     else if (ANNOTATION_TYPE_SPECIFIERS.contains(childNodeType) && parentNodeType == ANNOTATION_TYPE &&
-             perlCodeStyleSettings.ALIGN_ANNOTATION_TYPE_SPECIFIERS) {
+             perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_ANNOTATION_TYPE_SPECIFIERS)) {
       return getAnnotationTypeAlignment(parentNode.getTreeParent());
     }
     else if (parentNodeType == COMMA_SEQUENCE_EXPR &&
@@ -491,21 +492,21 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
     }
     else if ((childNodeType == VARIABLE_DECLARATION_ELEMENT ||
               (childNodeType == UNDEF_EXPR && PerlTokenSets.VARIABLE_DECLARATIONS.contains(parentNodeType))) &&
-             perlCodeStyleSettings.ALIGN_VARIABLE_DECLARATIONS) {
+             perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_VARIABLE_DECLARATIONS)) {
       return myElementsALignmentsMap.get(parentNode);
     }
     else if (BINARY_EXPRESSIONS.contains(parentNodeType) && commonCodeStyleSettings.ALIGN_MULTILINE_BINARY_OPERATION) {
       return myElementsALignmentsMap.get(parentNode);
     }
     else if ((parentNodeType == ASSIGN_EXPR || parentNodeType == SIGNATURE_ELEMENT) && OPERATORS_ASSIGNMENT.contains(childNodeType)) {
-      if (perlCodeStyleSettings.ALIGN_CONSECUTIVE_ASSIGNMENTS == ALIGN_LINES) {
+      if (perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_CONSECUTIVE_ASSIGNMENTS) == PerlAssignmentAlignment.ON_CONSECUTIVE_LINES) {
         return getLineBasedAlignment(childNode, myAssignmentsAlignmentsMap);
       }
-      else if (perlCodeStyleSettings.ALIGN_CONSECUTIVE_ASSIGNMENTS == ALIGN_IN_STATEMENT) {
+      else if (perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_CONSECUTIVE_ASSIGNMENTS) == PerlAssignmentAlignment.IN_STATEMENT) {
         return myAssignmentsElementAlignmentsMap.get(parentNodeType == SIGNATURE_ELEMENT ? parentNode.getTreeParent() : parentNode);
       }
     }
-    else if (perlCodeStyleSettings.ALIGN_ATTRIBUTES && parentNodeType == ATTRIBUTES &&
+    else if (perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_ATTRIBUTES) && parentNodeType == ATTRIBUTES &&
              (childNodeType == COLON || isAttributeWithoutColon(childNode))) {
       return myElementsALignmentsMap.get(parentNode);
     }
@@ -629,14 +630,14 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
       }
     }
     else if (parentNodeType == STRING_LIST && (childNodeType == STRING_BARE || childNodeType == QUOTE_SINGLE_CLOSE)) {
-      return getWrapBySettings(parentNode, perlCodeStyleSettings.QW_LIST_WRAP, false);
+      return getWrap(parentNode, perlCodeStyleSettings.get(PerlCodeStyle.QW_LIST_WRAP), false);
     }
     else if (childNodeType == VARIABLE_DECLARATION_ELEMENT && parentNodeType != SIGNATURE_ELEMENT ||
              (childNodeType == UNDEF_EXPR && PerlTokenSets.VARIABLE_DECLARATIONS.contains(parentNodeType))) {
-      return getWrapBySettings(parentNode, perlCodeStyleSettings.VARIABLE_DECLARATION_WRAP, false);
+      return getWrap(parentNode, perlCodeStyleSettings.get(PerlCodeStyle.VARIABLE_DECLARATION_WRAP), false);
     }
     else if (parentNodeType == DEREF_EXPR && !QUOTED_STRINGS.contains(PsiUtilCore.getElementType(parentNode.getTreeParent()))) {
-      if (perlCodeStyleSettings.METHOD_CALL_CHAIN_SIGN_NEXT_LINE) {
+      if (perlCodeStyleSettings.get(PerlCodeStyle.METHOD_CALL_CHAIN_SIGN_NEXT_LINE)) {
         if (childNodeType == OPERATOR_DEREFERENCE) {
           return getWrapBySettings(parentNode, commonCodeStyleSettings.METHOD_CALL_CHAIN_WRAP, true);
         }
@@ -671,7 +672,7 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
       }
     }
     else if (parentNodeType == ATTRIBUTES && (childNodeType == COLON || isAttributeWithoutColon(childNode))) {
-      return getWrapBySettings(parentNode, perlCodeStyleSettings.ATTRIBUTES_WRAP, false);
+      return getWrap(parentNode, perlCodeStyleSettings.get(PerlCodeStyle.ATTRIBUTES_WRAP), false);
     }
     return null;
   }
@@ -710,7 +711,8 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
     var commonCodeStyleSettings = getSettings();
     var perlCodeStyleSettings = getPerlSettings();
 
-    if (perlCodeStyleSettings.ALIGN_CONSECUTIVE_ASSIGNMENTS != NO_ALIGN && elementType == SIGNATURE_ELEMENT) {
+    if (elementType == SIGNATURE_ELEMENT &&
+        perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_CONSECUTIVE_ASSIGNMENTS) != PerlAssignmentAlignment.NONE) {
       IElementType lastChildNodeType = PsiUtilCore.getElementType(node.getLastChildNode());
       if (lastChildNodeType == OPERATOR_ASSIGN) {
         return null;
@@ -718,10 +720,10 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
       PsiElement psiElement = node.getPsi();
       assert psiElement instanceof PerlSignatureElement;
       if (((PerlSignatureElement)psiElement).hasDeclarationElement()) {
-        if (perlCodeStyleSettings.ALIGN_CONSECUTIVE_ASSIGNMENTS == ALIGN_IN_STATEMENT) {
+        if (perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_CONSECUTIVE_ASSIGNMENTS) == PerlAssignmentAlignment.IN_STATEMENT) {
           return myAssignmentsElementAlignmentsMap.get(parentNode);
         }
-        else if (perlCodeStyleSettings.ALIGN_CONSECUTIVE_ASSIGNMENTS == ALIGN_LINES) {
+        else if (perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_CONSECUTIVE_ASSIGNMENTS) == PerlAssignmentAlignment.ON_CONSECUTIVE_LINES) {
           return getLineBasedAlignment(node, myAssignmentsAlignmentsMap);
         }
       }
@@ -729,7 +731,7 @@ public class PurePerlFormattingContext extends PerlBaseFormattingContext {
     if (elementType == SIGNATURE_CONTENT) {
       return commonCodeStyleSettings.ALIGN_MULTILINE_PARAMETERS ? myElementsALignmentsMap.get(block.getNode()) : null;
     }
-    if (elementType == ATTRIBUTES && perlCodeStyleSettings.ALIGN_ATTRIBUTES) {
+    if (elementType == ATTRIBUTES && perlCodeStyleSettings.get(PerlCodeStyle.ALIGN_ATTRIBUTES)) {
       return myElementsALignmentsMap.get(node);
     }
     if (elementType == COMMA_SEQUENCE_EXPR) {

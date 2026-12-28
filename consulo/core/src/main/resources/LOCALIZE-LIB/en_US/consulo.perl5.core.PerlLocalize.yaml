@@ -1,0 +1,112 @@
+code.style.choice.align.assignments.lines:
+    text: On consecutive lines
+code.style.choice.align.assignments.none:
+    text: Don't align
+code.style.choice.align.assignments.statement:
+    text: Inside a statement
+code.style.choice.as.is:
+    text: As is
+code.style.choice.force:
+    text: Force
+code.style.choice.suppress:
+    text: Suppress
+code.style.option.align.annotation.type.specifiers:
+    text: Align type specifiers on consecutive lines
+code.style.option.align.comments.on.consequent.lines:
+    text: Align on consecutive lines
+code.style.option.align.consecutive.assignments:
+    text: Alignment
+code.style.option.align.fat.comma:
+    text: Align fat commas
+code.style.option.align.qw.elements:
+    text: Align elements
+code.style.option.align.rightward.calls:
+    text: Align rightward calls
+code.style.option.brace.style.namespace:
+    text: Namespaces
+code.style.option.brace.style.sub:
+    text: Subs, methods and funcs
+code.style.option.condition:
+    text: Condition or conditional expression
+code.style.option.else.on.new.line:
+    text: else/elsif/continue/default on the new line
+code.style.option.main.format:
+    text: main package format
+code.style.option.method.call.chain.sign.next.line:
+    text: Dereference on the next line
+code.style.option.optional.dereference:
+    text: "-> between indexes"
+code.style.option.optional.dereference.hashref.element:
+    text: Hashref element
+code.style.option.optional.dereference.simple:
+    text: Simple dereference
+code.style.option.optional.parentheses:
+    text: Statement modifiers
+code.style.option.optional.quotes:
+    text: "Before =>"
+code.style.option.optional.quotes.hash.index:
+    text: Hash index
+code.style.option.optional.quotes.heredoc.opener:
+    text: QQ here-doc opener
+code.style.option.optional.trailing.comma:
+    text: After last element of a list followed by '\n'
+code.style.option.qw.list:
+    text: qw// list
+code.style.option.space.after.heredoc.operator:
+    text: After heredoc operator
+code.style.option.space.after.variable.declaration.keyword:
+    text: After my/our/local/state
+code.style.option.space.around.concat.operator:
+    text: Concatenation
+code.style.option.space.around.dereference:
+    text: Dereference operator
+code.style.option.space.around.range.operators:
+    text: Range operators (..,...)
+code.style.option.space.before.attribute:
+    text: Before attribute
+code.style.option.space.before.compound.block:
+    text: Compound block
+code.style.option.space.before.else.keyword:
+    text: else/elsif/continue/default
+code.style.option.space.before.signature:
+    text: Sub signature/prototype
+code.style.option.space.before.term.block:
+    text: Term blocks (sub/eval/do/map/sort/grep)
+code.style.option.space.within.braced.dereference:
+    text: Braced dereference
+code.style.option.space.within.code.block:
+    text: Code block
+code.style.option.space.within.empty.signature:
+    text: Empty sub signature/prototype parentheses
+code.style.option.space.within.signature:
+    text: Sub signature/prototype parentheses
+code.style.option.spaces.within.anon.array:
+    text: Anon array
+code.style.option.spaces.within.anon.hash:
+    text: Anon hash
+code.style.page.perl:
+    text: Perl5-Specific
+code.style.section.annotations:
+    text: Annotations
+code.style.section.assignment:
+    text: Assignment expression
+code.style.section.attributes:
+    text: Attributes
+code.style.section.compound:
+    text: Compound statements
+code.style.section.dereference.chain:
+    text: Chained dereference
+code.style.section.dereferencing:
+    text: Dereferencing
+code.style.section.list:
+    text: Comma-separated list
+code.style.section.optional.comma:
+    text: Optional comma
+code.style.section.optional.parentheses:
+    text: Optional parentheses
+code.style.section.optional.quotes:
+    text: Optional quotation
+code.style.section.signature:
+    text: Subs/methods parameters
+code.style.section.variable.declarations:
+    text: Variables declarations

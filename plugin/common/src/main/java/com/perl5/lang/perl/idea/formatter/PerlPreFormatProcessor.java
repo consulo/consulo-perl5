@@ -17,7 +17,6 @@
 package com.perl5.lang.perl.idea.formatter;
 
 import consulo.language.ast.ASTNode;
-import consulo.project.Project;
 import consulo.document.util.TextRange;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -43,9 +42,7 @@ public class PerlPreFormatProcessor implements PreFormatProcessor {
       return range;
     }
 
-    Project project = psiElement.getProject();
-
-    return new PerlPreFormatter(project).process(psiElement, range);
+    return new PerlPreFormatter(file).process(psiElement, range);
   }
 
   protected boolean canProcess(PsiElement element) {

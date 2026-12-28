@@ -24,11 +24,15 @@ import consulo.util.lang.StringUtil;
 import consulo.language.psi.ElementManipulators;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
 import consulo.language.ast.TokenType;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.psi.PsiUtilCore;
 import com.perl5.lang.perl.idea.formatter.operations.*;
-import com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyleSettings;
+import com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyle;
+import com.perl5.lang.perl.idea.formatter.settings.PerlOptionalConstruction;
+import consulo.language.codeStyle.property.CodeStyleProperty;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import com.perl5.lang.perl.psi.*;
 import com.perl5.lang.perl.psi.utils.PerlElementFactory;
 import com.perl5.lang.perl.psi.utils.PerlPsiUtil;
@@ -43,36 +47,43 @@ import static com.perl5.lang.perl.idea.formatter.PerlFormattingTokenSets.COMMA_S
 import static com.perl5.lang.perl.parser.PerlElementTypesGenerated.*;
 
 
-public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeStyleSettings.OptionalConstructions {
+public class PerlPreFormatter extends PerlRecursiveVisitor {
   private static final Pattern ASCII_IDENTIFIER_PATTERN = Pattern.compile("[_a-zA-Z][_\\w]*");
   private static final Pattern ASCII_BARE_STRING_PATTERN = Pattern.compile("-?[_a-zA-Z][_\\w]*");
 
   protected final Project myProject;
-  protected final PerlCodeStyleSettings myPerlSettings;
+  protected final CodeStyleValues myPerlSettings;
 
   private final List<PerlFormattingOperation> myFormattingOperations = new ArrayList<>();
   protected TextRange myRange;
 
-  public PerlPreFormatter(Project project) {
-    myProject = project;
-    myPerlSettings = CodeStyle.getSettings(project).getCustomSettings(PerlCodeStyleSettings.class);
+  public PerlPreFormatter(@NotNull PsiFile file) {
+    myProject = file.getProject();
+    myPerlSettings = PerlCodeStyle.of(CodeStyle.getSettings(file));
+  }
+
+  private boolean isForced(@NotNull CodeStyleProperty<PerlOptionalConstruction> property) {
+    return myPerlSettings.get(property) == PerlOptionalConstruction.FORCE;
+  }
+
+  private boolean isSuppressed(@NotNull CodeStyleProperty<PerlOptionalConstruction> property) {
+    return myPerlSettings.get(property) == PerlOptionalConstruction.SUPPRESS;
   }
 
   public TextRange process(PsiElement element, TextRange range) {
     myRange = range;
     final PsiDocumentManager manager = PsiDocumentManager.getInstance(myProject);
     final Document document = manager.getDocument(element.getContainingFile());
-    int myDelta = 0;
-    if (document != null) {
+    int myDelta;
+    if (document == null) {
+      // a file which is only text, like the sample of the settings
+      myDelta = applyOperations(element);
+    }
+    else {
       manager.doPostponedOperationsAndUnblockDocument(document);
 
       try {
-        // scan document
-        element.accept(this);
-
-        for (int i = myFormattingOperations.size() - 1; i >= 0; i--) {
-          myDelta += myFormattingOperations.get(i).apply();
-        }
+        myDelta = applyOperations(element);
       }
       finally {
         manager.commitDocument(document);
@@ -80,6 +91,17 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
     }
 
     return TextRange.create(range.getStartOffset(), range.getEndOffset() + myDelta);
+  }
+
+  private int applyOperations(@NotNull PsiElement element) {
+    // scan document
+    element.accept(this);
+
+    int delta = 0;
+    for (int i = myFormattingOperations.size() - 1; i >= 0; i--) {
+      delta += myFormattingOperations.get(i).apply();
+    }
+    return delta;
   }
 
   protected void removeElement(PsiElement o) {
@@ -95,8 +117,8 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
   }
 
   protected boolean isStringQuotable(PsiPerlStringBare o) {
-    return myPerlSettings.OPTIONAL_QUOTES == FORCE && isCommaArrowAhead(o) ||
-           myPerlSettings.OPTIONAL_QUOTES_HASH_INDEX == FORCE && isHashIndexKey(o);
+    return isForced(PerlCodeStyle.OPTIONAL_QUOTES) && isCommaArrowAhead(o) ||
+           isForced(PerlCodeStyle.OPTIONAL_QUOTES_HASH_INDEX) && isHashIndexKey(o);
   }
 
   protected boolean isSimpleScalarCast(PerlCastExpression o) {
@@ -115,7 +137,7 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
   }
 
   protected boolean isStringInHeredocQuotable(PsiPerlStringBare o) {
-    return myPerlSettings.OPTIONAL_QUOTES_HEREDOC_OPENER == FORCE && isInHeredocOpener(o) && !isBackrefString(o);
+    return isForced(PerlCodeStyle.OPTIONAL_QUOTES_HEREDOC_OPENER) && isInHeredocOpener(o) && !isBackrefString(o);
   }
 
   protected boolean isBackrefString(PsiPerlStringBare o) {
@@ -125,13 +147,13 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
 
   protected boolean isStringUnqutable(PerlString o) {
     return isStringSimple(o) && (
-      isHashIndexKey(o) && myPerlSettings.OPTIONAL_QUOTES_HASH_INDEX == SUPPRESS ||
-      isCommaArrowAhead(o) && myPerlSettings.OPTIONAL_QUOTES == SUPPRESS)
+      isHashIndexKey(o) && isSuppressed(PerlCodeStyle.OPTIONAL_QUOTES_HASH_INDEX) ||
+      isCommaArrowAhead(o) && isSuppressed(PerlCodeStyle.OPTIONAL_QUOTES))
       ;
   }
 
   protected boolean isStringInHeredocUnquotable(PerlString o) {
-    return isStringSimpleIdentifier(o) && isInHeredocOpener(o) && myPerlSettings.OPTIONAL_QUOTES_HEREDOC_OPENER == SUPPRESS;
+    return isStringSimpleIdentifier(o) && isInHeredocOpener(o) && isSuppressed(PerlCodeStyle.OPTIONAL_QUOTES_HEREDOC_OPENER);
   }
 
   @Override
@@ -207,30 +229,30 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
     if (o instanceof PsiPerlScalarCastExpr scalarCastExpression) {
       boolean isInsideHashOrArrayElement = parent instanceof PsiPerlArrayElement || parent instanceof PsiPerlHashElement;
 
-      if (myPerlSettings.OPTIONAL_DEREFERENCE_HASHREF_ELEMENT == SUPPRESS &&
+      if (isSuppressed(PerlCodeStyle.OPTIONAL_DEREFERENCE_HASHREF_ELEMENT) &&
           isInsideHashOrArrayElement &&
           isSimpleScalarCast) // convert $$var{key} to $var->{key}
       {
         myFormattingOperations.add(new PerlFormattingScalarDerefExpand(scalarCastExpression));
       }
-      else if (!isSimpleScalarCast && myPerlSettings.OPTIONAL_DEREFERENCE_SIMPLE == SUPPRESS)    // need to convert ${var} to $var
+      else if (!isSimpleScalarCast && isSuppressed(PerlCodeStyle.OPTIONAL_DEREFERENCE_SIMPLE))    // need to convert ${var} to $var
       {
         unwrapSimpleDereference(o);
       }
       else if (isSimpleScalarCast &&
                !isInsideHashOrArrayElement &&
-               myPerlSettings.OPTIONAL_DEREFERENCE_SIMPLE == FORCE)    // need to convert $$var to ${$var}
+               isForced(PerlCodeStyle.OPTIONAL_DEREFERENCE_SIMPLE))    // need to convert $$var to ${$var}
       {
         wrapSimpleDereference(o);
       }
     }
     else // hash and array
     {
-      if (!isSimpleScalarCast && myPerlSettings.OPTIONAL_DEREFERENCE_SIMPLE == SUPPRESS)    // need to convert ${$var} to $$var
+      if (!isSimpleScalarCast && isSuppressed(PerlCodeStyle.OPTIONAL_DEREFERENCE_SIMPLE))    // need to convert ${$var} to $$var
       {
         unwrapSimpleDereference(o);
       }
-      else if (isSimpleScalarCast && myPerlSettings.OPTIONAL_DEREFERENCE_SIMPLE == FORCE)    // need to convert $$var to ${$var}
+      else if (isSimpleScalarCast && isForced(PerlCodeStyle.OPTIONAL_DEREFERENCE_SIMPLE))    // need to convert $$var to ${$var}
       {
         wrapSimpleDereference(o);
       }
@@ -275,7 +297,7 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
     if (!myRange.contains(o.getTextRange())) {
       return;
     }
-    if (myPerlSettings.OPTIONAL_DEREFERENCE_HASHREF_ELEMENT == FORCE) {
+    if (isForced(PerlCodeStyle.OPTIONAL_DEREFERENCE_HASHREF_ELEMENT)) {
       PsiElement scalarVariableElement = o.getFirstChild();
       if (scalarVariableElement instanceof PsiPerlScalarVariable scalarVariable) {
         PsiElement derefElement = PerlPsiUtil.getNextSignificantSibling(scalarVariableElement);
@@ -299,13 +321,13 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
         (((anchor = parent) instanceof PsiPerlHashElement || anchor instanceof PsiPerlArrayElement) &&
          anchor.getParent() instanceof PsiPerlDerefExpr
         )) {
-      if (myPerlSettings.OPTIONAL_DEREFERENCE == FORCE) {
+      if (isForced(PerlCodeStyle.OPTIONAL_DEREFERENCE)) {
         PsiElement nextIndexElement = PerlPsiUtil.getNextSignificantSibling(anchor);
         if (nextIndexElement instanceof PsiPerlHashIndex || nextIndexElement instanceof PsiPerlArrayIndex) {
           insertElementAfter(PerlElementFactory.createDereference(myProject), anchor);
         }
       }
-      else if (myPerlSettings.OPTIONAL_DEREFERENCE == SUPPRESS) {
+      else if (isSuppressed(PerlCodeStyle.OPTIONAL_DEREFERENCE)) {
         PsiElement potentialDereference = PerlPsiUtil.getNextSignificantSibling(anchor);
         if (potentialDereference != null && potentialDereference.getNode().getElementType() == OPERATOR_DEREFERENCE) {
           PsiElement nextIndexElement = PerlPsiUtil.getNextSignificantSibling(potentialDereference);
@@ -324,10 +346,10 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
     }
     PsiPerlExpr expression = PsiTreeUtil.getChildOfType(o, PsiPerlExpr.class);
     if (expression != null) {
-      if (myPerlSettings.OPTIONAL_PARENTHESES == FORCE && !(expression instanceof PsiPerlParenthesisedExpr)) {
+      if (isForced(PerlCodeStyle.OPTIONAL_PARENTHESES) && !(expression instanceof PsiPerlParenthesisedExpr)) {
         myFormattingOperations.add(new PerlFormattingStatementModifierWrap(o));
       }
-      else if (myPerlSettings.OPTIONAL_PARENTHESES == SUPPRESS && expression instanceof PsiPerlParenthesisedExpr) {
+      else if (isSuppressed(PerlCodeStyle.OPTIONAL_PARENTHESES) && expression instanceof PsiPerlParenthesisedExpr) {
         myFormattingOperations.add(new PerlFormattingStatementModifierUnwrap(o));
       }
     }
@@ -342,10 +364,10 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
 
     String elementContent = o.getNode().getText();
 
-    if (myPerlSettings.MAIN_FORMAT == SUPPRESS && PerlPackageUtilCore.MAIN_NAMESPACE_FULL.equals(elementContent)) {
+    if (isSuppressed(PerlCodeStyle.MAIN_FORMAT) && PerlPackageUtilCore.MAIN_NAMESPACE_FULL.equals(elementContent)) {
       myFormattingOperations.add(new PerlFormattingReplaceWithText(o, PerlPackageUtilCore.NAMESPACE_SEPARATOR));
     }
-    else if (myPerlSettings.MAIN_FORMAT == FORCE && PerlPackageUtilCore.MAIN_NAMESPACE_SHORT.equals(elementContent)) {
+    else if (isForced(PerlCodeStyle.MAIN_FORMAT) && PerlPackageUtilCore.MAIN_NAMESPACE_SHORT.equals(elementContent)) {
       myFormattingOperations.add(new PerlFormattingReplaceWithText(o, PerlPackageUtilCore.MAIN_NAMESPACE_FULL));
     }
     else {
@@ -358,10 +380,10 @@ public class PerlPreFormatter extends PerlRecursiveVisitor implements PerlCodeSt
     if (!myRange.contains(o.getTextRange())) {
       return;
     }
-    if (myPerlSettings.OPTIONAL_TRAILING_COMMA == FORCE && !hasTrailingComma(o)) {
+    if (isForced(PerlCodeStyle.OPTIONAL_TRAILING_COMMA) && !hasTrailingComma(o)) {
       addTrailingCommaIfFollowedByTheNewLine(o);
     }
-    else if (myPerlSettings.OPTIONAL_TRAILING_COMMA == SUPPRESS && hasTrailingComma(o)) {
+    else if (isSuppressed(PerlCodeStyle.OPTIONAL_TRAILING_COMMA) && hasTrailingComma(o)) {
       removeElement(o.getLastChild());
     }
     super.visitCommaSequenceExpr(o);

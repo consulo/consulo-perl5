@@ -18,11 +18,12 @@ package com.perl5.lang.perl.idea.formatter;
 
 import consulo.language.codeStyle.SpacingBuilder;
 import consulo.language.codeStyle.CommonCodeStyleSettings;
-import com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyleSettings;
+import com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyle;
+import consulo.language.codeStyle.BraceStyle;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import org.jetbrains.annotations.NotNull;
 
 import static com.perl5.lang.perl.idea.formatter.PerlFormattingTokenSets.*;
-import static com.perl5.lang.perl.idea.formatter.settings.PerlCodeStyleSettings.OptionalConstructions.SAME_LINE;
 import static com.perl5.lang.perl.lexer.PerlTokenSets.*;
 import static com.perl5.lang.perl.parser.MooseParserExtension.MOOSE_RESERVED_TOKENSET;
 import static com.perl5.lang.perl.parser.PerlElementTypesGenerated.*;
@@ -30,10 +31,10 @@ import static com.perl5.lang.perl.psi.stubs.PerlStubElementTypes.NO_STATEMENT;
 import static com.perl5.lang.perl.psi.stubs.PerlStubElementTypes.USE_STATEMENT;
 
 public class PerlSpacingBuilderFactory {
-  static @NotNull SpacingBuilder createSpacingBuilder(CommonCodeStyleSettings settings, PerlCodeStyleSettings perlSettings) {
+  static @NotNull SpacingBuilder createSpacingBuilder(CommonCodeStyleSettings settings, CodeStyleValues perlSettings) {
     return new SpacingBuilder(settings)
       .beforeInside(COMMENT_LINE, COMMENT_ANNOTATION).spaces(1)
-      .before(COMMENT_LINE).spaceIf(perlSettings.ALIGN_COMMENTS_ON_CONSEQUENT_LINES)
+      .before(COMMENT_LINE).spaceIf(perlSettings.get(PerlCodeStyle.ALIGN_COMMENTS_ON_CONSEQUENT_LINES))
       .after(COMMENT_LINE).lineBreakOrForceSpace(true, false)
       // standard settings
       .around(OPERATOR_X).spaces(1)
@@ -59,7 +60,7 @@ public class PerlSpacingBuilderFactory {
       .around(OPERATORS_MULTIPLICATIVE).spaceIf(settings.SPACE_AROUND_MULTIPLICATIVE_OPERATORS)
       .around(OPERATORS_SHIFT).spaceIf(settings.SPACE_AROUND_SHIFT_OPERATORS)
       .around(OPERATORS_UNARY).spaceIf(settings.SPACE_AROUND_UNARY_OPERATOR)
-      .aroundInside(OPERATORS_RANGE, FLIPFLOP_EXPR).spaceIf(perlSettings.SPACE_AROUND_RANGE_OPERATORS)
+      .aroundInside(OPERATORS_RANGE, FLIPFLOP_EXPR).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_AROUND_RANGE_OPERATORS))
 
       .between(RESERVED_PACKAGE, PACKAGE).spaces(1)
       .between(RESERVED_CLASS, PACKAGE).spaces(1)
@@ -92,12 +93,12 @@ public class PerlSpacingBuilderFactory {
       .afterInside(LEFT_PAREN, SUB_OR_MODIFIER_DEFINITIONS_TOKENSET).spaceIf(settings.SPACE_WITHIN_METHOD_PARENTHESES)
       .beforeInside(RIGHT_PAREN, SUB_OR_MODIFIER_DEFINITIONS_TOKENSET).spaceIf(settings.SPACE_WITHIN_METHOD_PARENTHESES)
 
-      .before(ATTRIBUTES).spaceIf(perlSettings.SPACE_BEFORE_ATTRIBUTE)
+      .before(ATTRIBUTES).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_BEFORE_ATTRIBUTE))
       .between(INVOCANTS_TOKENSET, COLON).spaces(1)
       .between(INVOCANTS_TOKENSET, SIGNATURE_ELEMENT).spaces(1)
       .betweenInside(COLON, VARIABLE_DECLARATION_ELEMENT, SIGNATURE_ELEMENT).spacing(0, 0, 0, false, 0)
       .beforeInside(COLON, INVOCANTS_TOKENSET).spacing(0, 0, 0, false, 0)
-      .beforeInside(COLON, ATTRIBUTES).spaceIf(perlSettings.SPACE_BEFORE_ATTRIBUTE)
+      .beforeInside(COLON, ATTRIBUTES).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_BEFORE_ATTRIBUTE))
       .between(COLON, ATTRIBUTE).spacing(0, 0, 0, false, 0)
       .between(ATTRIBUTE, ATTRIBUTE).spaces(1)
 
@@ -109,13 +110,13 @@ public class PerlSpacingBuilderFactory {
       .afterInside(RESERVED_FUNC, FUNC_DEFINITION).spacing(1, 1, 0, false, 0)
 
       .between(NUMBER_CONSTANT, OPERATOR_CONCAT).spaces(1)
-      .aroundInside(OPERATOR_CONCAT, ADD_EXPR).spaceIf(perlSettings.SPACE_AROUND_CONCAT_OPERATOR)
+      .aroundInside(OPERATOR_CONCAT, ADD_EXPR).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_AROUND_CONCAT_OPERATOR))
 
       .betweenInside(STRING_BARE, STRING_BARE, STRING_LIST).spaces(1)
 
       .betweenInside(QUOTE_SINGLE_OPEN, QUOTE_SINGLE_CLOSE, STRING_LIST).spaces(0)
-      .afterInside(QUOTE_SINGLE_OPEN, STRING_LIST).spaceIf(perlSettings.SPACE_WITHIN_QW_QUOTES)
-      .beforeInside(QUOTE_SINGLE_CLOSE, STRING_LIST).spaceIf(perlSettings.SPACE_WITHIN_QW_QUOTES)
+      .afterInside(QUOTE_SINGLE_OPEN, STRING_LIST).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_WITHIN_QW_QUOTES))
+      .beforeInside(QUOTE_SINGLE_CLOSE, STRING_LIST).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_WITHIN_QW_QUOTES))
 
       .betweenInside(LEFT_PAREN, RIGHT_PAREN, PARENTHESISED_EXPR).spaces(0)
       .betweenInside(LEFT_PAREN, RIGHT_PAREN, VARIABLE_DECLARATION_GLOBAL).spaces(0)
@@ -132,14 +133,14 @@ public class PerlSpacingBuilderFactory {
       .before(VARIABLE_RIGHT_BRACES).spaces(0)
 
       .betweenInside(LEFT_BRACE, RIGHT_BRACE, ANON_HASH).spaces(0)
-      .afterInside(LEFT_BRACE, ANON_HASH).spaceIf(perlSettings.SPACES_WITHIN_ANON_HASH)
-      .beforeInside(RIGHT_BRACE, ANON_HASH).spaceIf(perlSettings.SPACES_WITHIN_ANON_HASH)
+      .afterInside(LEFT_BRACE, ANON_HASH).spaceIf(perlSettings.get(PerlCodeStyle.SPACES_WITHIN_ANON_HASH))
+      .beforeInside(RIGHT_BRACE, ANON_HASH).spaceIf(perlSettings.get(PerlCodeStyle.SPACES_WITHIN_ANON_HASH))
 
       .betweenInside(LEFT_BRACKET, RIGHT_BRACKET, ANON_ARRAY).spaces(0)
-      .afterInside(LEFT_BRACKET, ANON_ARRAY).spaceIf(perlSettings.SPACES_WITHIN_ANON_ARRAY)
-      .beforeInside(RIGHT_BRACKET, ANON_ARRAY).spaceIf(perlSettings.SPACES_WITHIN_ANON_ARRAY)
+      .afterInside(LEFT_BRACKET, ANON_ARRAY).spaceIf(perlSettings.get(PerlCodeStyle.SPACES_WITHIN_ANON_ARRAY))
+      .beforeInside(RIGHT_BRACKET, ANON_ARRAY).spaceIf(perlSettings.get(PerlCodeStyle.SPACES_WITHIN_ANON_ARRAY))
 
-      .around(OPERATOR_DEREFERENCE).spaceIf(perlSettings.SPACE_AROUND_DEREFERENCE)
+      .around(OPERATOR_DEREFERENCE).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_AROUND_DEREFERENCE))
       .around(ARRAY_INDEX).spaces(0)
       .around(HASH_INDEX).spaces(0)
 
@@ -223,7 +224,7 @@ public class PerlSpacingBuilderFactory {
       .after(MOOSE_RESERVED_TOKENSET.get()).spaces(1)
 
       .between(OPERATOR_HEREDOC, STRING_BARE).spaces(0)
-      .after(OPERATOR_HEREDOC).spaceIf(perlSettings.SPACE_AFTER_HEREDOC_OPERATOR)
+      .after(OPERATOR_HEREDOC).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_AFTER_HEREDOC_OPERATOR))
 
       .betweenInside(PACKAGE, SEMICOLON, USE_STATEMENT).spaces(0)
       .betweenInside(VERSION_ELEMENT, SEMICOLON, USE_STATEMENT).spaces(0)
@@ -238,7 +239,7 @@ public class PerlSpacingBuilderFactory {
       .beforeInside(BLOCK, SUB_OR_MODIFIER_DEFINITIONS_TOKENSET).spacing(
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
-        perlSettings.BRACE_STYLE_SUB == SAME_LINE ? 0 : 1,
+        perlSettings.get(PerlCodeStyle.BRACE_STYLE_SUB) == BraceStyle.EndOfLine ? 0 : 1,
         false,
         0
       )
@@ -246,7 +247,7 @@ public class PerlSpacingBuilderFactory {
       .beforeInside(BLOCK, NAMESPACE_DEFINITION).spacing(
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
-        perlSettings.BRACE_STYLE_NAMESPACE == SAME_LINE ? 0 : 1,
+        perlSettings.get(PerlCodeStyle.BRACE_STYLE_NAMESPACE) == BraceStyle.EndOfLine ? 0 : 1,
         false,
         0
       )
@@ -254,21 +255,21 @@ public class PerlSpacingBuilderFactory {
       .beforeInside(BLOCK, BLOCK_CONTAINERS_TOKENSET).spacing(
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
-        perlSettings.BRACE_STYLE_COMPOUND == SAME_LINE ? 0 : 1,
+        perlSettings.get(PerlCodeStyle.BRACE_STYLE_COMPOUND) == BraceStyle.EndOfLine ? 0 : 1,
         false,
         0
       )
       .beforeInside(SUB_EXPR, BLOCK_CONTAINERS_TOKENSET).spacing(
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
-        perlSettings.BRACE_STYLE_COMPOUND == SAME_LINE ? 0 : 1,
+        perlSettings.get(PerlCodeStyle.BRACE_STYLE_COMPOUND) == BraceStyle.EndOfLine ? 0 : 1,
         false,
         0
       )
       .between(RESERVED_ELSE, UNCONDITIONAL_BLOCK).spacing(
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
         settings.SPACE_BEFORE_IF_LBRACE ? 1 : 0,
-        perlSettings.BRACE_STYLE_COMPOUND == SAME_LINE ? 0 : 1,
+        perlSettings.get(PerlCodeStyle.BRACE_STYLE_COMPOUND) == BraceStyle.EndOfLine ? 0 : 1,
         false,
         0
       )
@@ -279,7 +280,7 @@ public class PerlSpacingBuilderFactory {
       .before(SECONDARY_COMPOUND_TOKENSET).spacing(
         settings.SPACE_BEFORE_ELSE_KEYWORD ? 1 : 0,
         settings.SPACE_BEFORE_ELSE_KEYWORD ? 1 : 0,
-        perlSettings.ELSE_ON_NEW_LINE ? 1 : 0,
+        perlSettings.get(PerlCodeStyle.ELSE_ON_NEW_LINE) ? 1 : 0,
         false,
         0
       )
@@ -290,7 +291,7 @@ public class PerlSpacingBuilderFactory {
       .around(OPERATORS_ALPHABETICAL).spaces(1)
 
       // perl specific
-      .after(RESERVED_VARIABLE_DECLARATION).spaceIf(perlSettings.SPACE_AFTER_VARIABLE_DECLARATION_KEYWORD)
+      .after(RESERVED_VARIABLE_DECLARATION).spaceIf(perlSettings.get(PerlCodeStyle.SPACE_AFTER_VARIABLE_DECLARATION_KEYWORD))
       .around(FAT_COMMA).spacing(1, 1, 0, true, 1)
       .beforeInside(STATEMENT_MODIFIERS, STATEMENT).spaces(1)
       ;

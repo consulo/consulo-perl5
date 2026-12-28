@@ -17,7 +17,6 @@
 package com.perl5.lang.pod.idea.highlighter;
 
 
-import consulo.language.codeStyle.ui.setting.CodeStyleAbstractPanel;
 import consulo.colorScheme.TextAttributesKey;
 import consulo.language.editor.highlight.SyntaxHighlighter;
 import consulo.colorScheme.setting.AttributesDescriptor;
@@ -30,6 +29,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import consulo.localize.LocalizeValue;
+import consulo.perl5.core.localize.PerlLocalize;
 import consulo.ui.image.Image;
 import java.util.Map;
 
@@ -47,7 +47,7 @@ public class PodColorSettingsPage implements ColorSettingsPage {
 
   @Override
   public @NotNull String getDemoText() {
-    return CodeStyleAbstractPanel.readFromFile(PodColorSettingsPage.class, "podColorsSample.txt");
+    return PerlLocalize.colorsettingsPod().get();
   }
 
   @Override
