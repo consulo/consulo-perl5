@@ -17,17 +17,16 @@
 package com.perl5.lang.perl.intellilang;
 
 import consulo.annotation.component.ExtensionImpl;
-import consulo.ui.ex.action.AnAction;
-import consulo.project.Project;
 import consulo.language.psi.PsiLanguageInjectionHost;
 import com.perl5.PerlIcons;
 import com.perl5.lang.perl.psi.PerlCompositeElement;
 import com.perl5.lang.perl.psi.utils.PerlAnnotations;
 import consulo.language.inject.advanced.AbstractLanguageInjectionSupport;
-import consulo.language.inject.advanced.BaseInjection;
+import consulo.language.inject.advanced.InjectionTemplate;
+import consulo.localize.LocalizeValue;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.function.Consumer;
+import java.util.List;
 
 @ExtensionImpl
 public class PerlInjectionSupport extends AbstractLanguageInjectionSupport {
@@ -54,11 +53,9 @@ public class PerlInjectionSupport extends AbstractLanguageInjectionSupport {
   }
 
   @Override
-  public AnAction[] createAddActions(Project project, Consumer<BaseInjection> consumer) {
-    var defaultAddAction = createDefaultAddAction(project, consumer, this);
-    var templatePresentation = defaultAddAction.getTemplatePresentation();
-    templatePresentation.setIcon(PerlIcons.PERL_LANGUAGE_ICON);
-    templatePresentation.setText(PerlIntelliLangBundle.message("settings.action.text"));
-    return new AnAction[]{defaultAddAction};
+  public List<InjectionTemplate> getTemplates() {
+    InjectionTemplate template = createGenericTemplate(PerlIcons.PERL_LANGUAGE_ICON);
+    LocalizeValue name = LocalizeValue.localizeTODO(PerlIntelliLangBundle.message("settings.action.text"));
+    return List.of(new InjectionTemplate(name, template.icon(), template.factory()));
   }
 }
