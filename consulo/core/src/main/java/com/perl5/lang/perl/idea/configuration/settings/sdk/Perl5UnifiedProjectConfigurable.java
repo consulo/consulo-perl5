@@ -44,6 +44,7 @@ import consulo.ui.ex.toolbar.ToolbarDecoratorBuilderFactory;
 import consulo.ui.ex.toolbar.UpMoveAction;
 import consulo.ui.layout.HorizontalLayout;
 import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.LabeledLayoutStyle;
 import consulo.ui.layout.VerticalLayout;
 import consulo.ui.model.FlatDataModel;
 import consulo.ui.model.MutableFlatDataModel;
@@ -103,7 +104,7 @@ public class Perl5UnifiedProjectConfigurable implements Configurable {
                .build());
 
     root.add(LabeledLayout.create(LocalizeValue.of(PerlBundle.message("perl.settings.external.libs")),
-                                  decorate(form.myLibsList, this::doAddExternalLibrary, true)));
+                                  decorate(form.myLibsList, this::doAddExternalLibrary, true), LabeledLayoutStyle.NO_INDENT));
 
     root.add(form.mySimpleMainCheckbox);
     root.add(form.myAutoInjectionCheckbox);
@@ -125,17 +126,19 @@ public class Perl5UnifiedProjectConfigurable implements Configurable {
       decorate(form.myStrictProvidersList,
                () -> addModuleList(LocalizeValue.of(PerlBundle.message("perl.config.add.strict.provider.title")),
                                    form.myStrictProvidersModel, form.myStrictProvidersList),
-               false)));
+               false),
+      LabeledLayoutStyle.NO_INDENT));
 
     root.add(LabeledLayout.create(
       LocalizeValue.of(PerlBundle.message("perl.config.warnings.provider.label")),
       decorate(form.myWarningsProvidersList,
                () -> addModuleList(LocalizeValue.of(PerlBundle.message("perl.config.add.warnings.provider.title")),
                                    form.myWarningsProvidersModel, form.myWarningsProvidersList),
-               false)));
+               false),
+      LabeledLayoutStyle.NO_INDENT));
 
     root.add(LabeledLayout.create(LocalizeValue.of(PerlBundle.message("perl.config.self.names.label")),
-                                  decorate(form.mySelfNamesList, this::addSelfName, true)));
+                                  decorate(form.mySelfNamesList, this::addSelfName, true), LabeledLayoutStyle.NO_INDENT));
     return root;
   }
 
