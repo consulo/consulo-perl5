@@ -73,7 +73,7 @@ public class PerlDirectoryIndex implements Disposable {
 
   private @NotNull LightDirectoryIndex<PerlDirectoryIndexEntry> createIndexForRoots(Supplier<? extends List<VirtualFile>> libraryRootsSupplier) {
     return new LightDirectoryIndex<>(this, PerlDirectoryIndexEntry.EMPTY,
-                                     it -> libraryRootsSupplier.get().forEach(root -> it.putInfo(root, new PerlDirectoryIndexEntry(root))));
+                                     it -> libraryRootsSupplier.get().forEach(root -> it.accept(root, new PerlDirectoryIndexEntry(root))));
   }
 
   @Override

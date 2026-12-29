@@ -63,7 +63,7 @@ public class PerlFileTypeService implements Disposable {
                 LOG.warn("Attempt to create root for non-directory: " + root);
                 return;
               }
-              directoryIndex.putInfo(root, function);
+              directoryIndex.accept(root, function);
             });
           }
         }
