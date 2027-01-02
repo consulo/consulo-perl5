@@ -1,0 +1,10 @@
+compound.to.statement.name:
+    text: Convert to statement with modifier
+foreach.to.for.name:
+    text: Convert foreach to indexed for
+statement.to.compound.name:
+    text: Convert statement to compound
+string.to.heredoc.name:
+    text: Convert to heredoc...
+string.to.last.heredoc.name:
+    text: "Convert to heredoc: {0}"

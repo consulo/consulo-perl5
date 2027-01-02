@@ -16,50 +16,79 @@
 
 package com.perl5.lang.perl.idea.intentions;
 
+import com.perl5.PerlBundle;
+import com.perl5.lang.perl.PerlLanguage;
+import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.localize.LocalizeValue;
-import consulo.language.editor.inspection.FileModifier;
-import consulo.undoRedo.CommandProcessor;
 import consulo.codeEditor.Editor;
+import consulo.language.Language;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
+import consulo.localize.LocalizeValue;
+import consulo.perl5.intention.localize.PerlIntentionLocalize;
 import consulo.project.Project;
 import consulo.ui.InputBoxBuilder;
 import consulo.ui.MessageBoxes;
+import consulo.undoRedo.CommandProcessor;
 import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
-import com.perl5.PerlBundle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.TestOnly;
 
+import java.util.List;
 
-// TODO consulo: upstream descriptionDirectoryName is intentionDescriptions/StringToHeredocConverter, Consulo looks up intentionDescriptions/StringToHeredocIntention
+
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "perl5.StringToHeredocIntention", categories = {"Perl"}, fileExtensions = "pm")
 public class StringToHeredocIntention extends StringToLastHeredocIntention {
+  @Override
+  public String getId() {
+    return "perl5.StringToHeredocIntention";
+  }
 
   @Override
-  public @Nullable FileModifier getFileModifierForPreview(@NotNull PsiFile target) {
-    return new StringToHeredocIntention() {
-      @Override
-      public boolean startInWriteAction() {
-        return true;
-      }
+  public Language getLanguage() {
+    return PerlLanguage.INSTANCE;
+  }
 
-      @Override
-      public void invoke(@NotNull Project project, Editor editor, @NotNull PsiElement element) throws IncorrectOperationException {
-        var oldMarker = ourMarker;
-        try {
-          ourMarker = "CUSTOM_MARKER";
-          doInvoke(project, editor, element);
-        }
-        finally {
-          ourMarker = oldMarker;
-        }
-      }
-    };
+  @Override
+  public LocalizeValue[] getGroupPath() {
+    return new LocalizeValue[0];
+  }
+
+  @Override
+  public LocalizeValue getDescription() {
+    return PerlIntentionLocalize.stringToHeredocDescription();
+  }
+
+  @Override
+  public List<IntentionExample> getExamples() {
+    return List.of(new IntentionExample(
+      PerlFileTypePackage.INSTANCE,
+      PerlIntentionLocalize.stringToHeredocBefore(),
+      PerlIntentionLocalize.stringToHeredocAfter()
+    ));
+  }
+
+  @Override
+  @RequiredReadAction
+  protected IntentionPreviewInfo generatePreview(IntentionContext previewContext) {
+    PsiElement element = previewContext.findLeaf();
+    if (element == null) {
+      return IntentionPreviewInfo.EMPTY;
+    }
+    var oldMarker = ourMarker;
+    try {
+      ourMarker = "CUSTOM_MARKER";
+      doInvoke(previewContext.project(), previewContext.editor(), element);
+    }
+    finally {
+      ourMarker = oldMarker;
+    }
+    return IntentionPreviewInfo.DIFF;
   }
 
   @Override
@@ -73,7 +102,9 @@ public class StringToHeredocIntention extends StringToLastHeredocIntention {
   }
 
   @Override
-  public void invoke(@NotNull Project project, Editor editor, @NotNull PsiElement element) throws IncorrectOperationException {
+  protected void applyFix(IntentionContext context, PsiElement element) {
+    Project project = context.project();
+    Editor editor = context.editor();
     // consulo: Messages are Swing dialogs (not available in web), the unified input box is asynchronous; the conversion
     // happens after the intention command is finished, so it runs in its own write command
     InputBoxBuilder.text()
@@ -95,15 +126,15 @@ public class StringToHeredocIntention extends StringToLastHeredocIntention {
         ourMarker = markerText;
         CommandProcessor.getInstance().newCommand()
           .project(project)
-          .name(getText())
+          .name(getName())
           .inWriteAction()
           .run(() -> doInvoke(project, editor, element));
       });
   }
 
   @Override
-  public @NotNull LocalizeValue getText() {
-    return LocalizeValue.localizeTODO(PerlBundle.message("perl.intention.heredoc.title"));
+  public LocalizeValue getName() {
+    return PerlIntentionLocalize.stringToHeredocName();
   }
 
   @TestOnly

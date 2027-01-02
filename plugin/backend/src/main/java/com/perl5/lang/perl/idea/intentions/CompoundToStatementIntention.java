@@ -16,18 +16,9 @@
 
 package com.perl5.lang.perl.idea.intentions;
 
-import consulo.annotation.component.ExtensionImpl;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.localize.LocalizeValue;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
-import consulo.codeEditor.Editor;
-import consulo.project.Project;
-import consulo.document.util.TextRange;
-import consulo.language.psi.PsiElement;
-import consulo.language.impl.psi.LeafPsiElement;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import com.perl5.PerlBundle;
+import com.perl5.lang.perl.PerlLanguage;
+import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
 import com.perl5.lang.perl.psi.*;
 import com.perl5.lang.perl.psi.impl.PerlFileImpl;
 import com.perl5.lang.perl.psi.impl.PsiPerlStatementImpl;
@@ -35,17 +26,59 @@ import com.perl5.lang.perl.psi.properties.PerlConvertableCompound;
 import com.perl5.lang.perl.psi.properties.PerlConvertableCompoundSimple;
 import com.perl5.lang.perl.psi.utils.PerlElementFactory;
 import com.perl5.lang.perl.util.PerlVariableUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.component.ExtensionImpl;
+import consulo.document.util.TextRange;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
+import consulo.language.impl.psi.LeafPsiElement;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
+import consulo.perl5.intention.localize.PerlIntentionLocalize;
 import org.jetbrains.annotations.*;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 // TODO consulo: upstream descriptionDirectoryName is intentionDescriptions/CompoundToStatementConverter, Consulo looks up intentionDescriptions/CompoundToStatementIntention
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "perl5.CompoundToStatementIntention", categories = {"Perl"}, fileExtensions = "pm")
-public class CompoundToStatementIntention extends PsiElementBaseIntentionAction {
+public class CompoundToStatementIntention extends ElementIntentionTool {
   @Override
-  public void invoke(@NotNull Project project, Editor editor, @NotNull PsiElement elementAtCursor) throws IncorrectOperationException {
+  public String getId() {
+    return "perl5.CompoundToStatementIntention";
+  }
+
+  @Override
+  public Language getLanguage() {
+    return PerlLanguage.INSTANCE;
+  }
+
+  @Override
+  public LocalizeValue[] getGroupPath() {
+    return new LocalizeValue[0];
+  }
+
+  @Override
+  public LocalizeValue getDescription() {
+    return PerlIntentionLocalize.compoundToStatementDescription();
+  }
+
+  @Override
+  public List<IntentionExample> getExamples() {
+    return List.of(new IntentionExample(
+      PerlFileTypePackage.INSTANCE,
+      PerlIntentionLocalize.compoundToStatementBefore(),
+      PerlIntentionLocalize.compoundToStatementAfter()
+    ));
+  }
+
+  @Override
+  protected void applyFix(IntentionContext context, PsiElement elementAtCursor) {
     PerlConvertableCompound compound = getCompound(elementAtCursor);
     if (compound instanceof PerlForeachCompound perlForeachCompound) {
       convertForCompound(perlForeachCompound);
@@ -56,13 +89,14 @@ public class CompoundToStatementIntention extends PsiElementBaseIntentionAction 
   }
 
   @Override
-  public boolean isAvailable(@NotNull Project project, Editor editor, @NotNull PsiElement element) {
-    return getCompound(element) != null;
+  @RequiredReadAction
+  protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
+    return getCompound(element) != null ? getName() : null;
   }
 
   @Override
-  public @NotNull LocalizeValue getText() {
-    return LocalizeValue.localizeTODO(PerlBundle.message("perl.intention.convert.to.statement"));
+  public LocalizeValue getName() {
+    return PerlIntentionLocalize.compoundToStatementName();
   }
 
   /**

@@ -16,37 +16,69 @@
 
 package com.perl5.lang.perl.idea.intentions;
 
+import com.perl5.lang.perl.PerlLanguage;
+import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
+import com.perl5.lang.perl.psi.*;
+import com.perl5.lang.perl.psi.utils.PerlElementFactory;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.localize.LocalizeValue;
-import consulo.language.editor.intention.IntentionAction;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
-import consulo.document.Document;
 import consulo.codeEditor.Editor;
-import consulo.project.Project;
-import consulo.util.lang.StringUtil;
+import consulo.document.Document;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.ElementManipulators;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
-import com.perl5.PerlBundle;
-import com.perl5.lang.perl.psi.*;
-import com.perl5.lang.perl.psi.utils.PerlElementFactory;
-import org.jetbrains.annotations.Nls;
+import consulo.localize.LocalizeValue;
+import consulo.perl5.intention.localize.PerlIntentionLocalize;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 
-// TODO consulo: upstream descriptionDirectoryName is intentionDescriptions/StringToHeredocConverter, Consulo looks up intentionDescriptions/StringToLastHeredocIntention
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "perl5.StringToLastHeredocIntention", categories = {"Perl"}, fileExtensions = "pm")
-public class StringToLastHeredocIntention extends PsiElementBaseIntentionAction implements IntentionAction {
+public class StringToLastHeredocIntention extends ElementIntentionTool {
+  @Override
+  public String getId() {
+    return "perl5.StringToLastHeredocIntention";
+  }
+
+  @Override
+  public Language getLanguage() {
+    return PerlLanguage.INSTANCE;
+  }
+
+  @Override
+  public LocalizeValue[] getGroupPath() {
+    return new LocalizeValue[0];
+  }
+
+  @Override
+  public LocalizeValue getDescription() {
+    return PerlIntentionLocalize.stringToLastHeredocDescription();
+  }
+
+  @Override
+  public List<IntentionExample> getExamples() {
+    return List.of(new IntentionExample(
+      PerlFileTypePackage.INSTANCE,
+      PerlIntentionLocalize.stringToLastHeredocBefore(),
+      PerlIntentionLocalize.stringToLastHeredocAfter()
+    ));
+  }
+
   protected static @NotNull String ourMarker = "HEREDOC";
 
   @Override
-  public void invoke(@NotNull Project project, Editor editor, @NotNull PsiElement element) throws IncorrectOperationException {
+  protected void applyFix(IntentionContext context, PsiElement element) {
+    Project project = context.project();
+    Editor editor = context.editor();
     doInvoke(project, editor, element);
   }
 
@@ -98,15 +130,16 @@ public class StringToLastHeredocIntention extends PsiElementBaseIntentionAction 
   }
 
   @Override
-  public boolean isAvailable(@NotNull Project project, Editor editor, @NotNull PsiElement element) {
+  @RequiredReadAction
+  protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
     PsiElement parent = element.getParent();
     PsiElement grandParent = parent == null ? null : parent.getParent();
     return !(grandParent instanceof PerlHeredocOpener) &&
-           (parent instanceof PsiPerlStringDq || parent instanceof PsiPerlStringSq || parent instanceof PsiPerlStringXq);
+           (parent instanceof PsiPerlStringDq || parent instanceof PsiPerlStringSq || parent instanceof PsiPerlStringXq) ? getName() : null;
   }
 
   @Override
-  public @NotNull LocalizeValue getText() {
-    return LocalizeValue.localizeTODO(PerlBundle.message("perl.intention.heredoc.last.prefix") + ourMarker);
+  public LocalizeValue getName() {
+    return PerlIntentionLocalize.stringToLastHeredocName(ourMarker);
   }
 }

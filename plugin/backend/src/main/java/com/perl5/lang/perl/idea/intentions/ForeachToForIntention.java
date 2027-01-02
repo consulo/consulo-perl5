@@ -16,33 +16,64 @@
 
 package com.perl5.lang.perl.idea.intentions;
 
+import com.perl5.lang.perl.PerlLanguage;
+import com.perl5.lang.perl.fileTypes.PerlFileTypePackage;
+import com.perl5.lang.perl.psi.*;
+import com.perl5.lang.perl.psi.utils.PerlElementFactory;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.localize.LocalizeValue;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
-import consulo.codeEditor.Editor;
-import consulo.project.Project;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiWhiteSpace;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
-import com.perl5.PerlBundle;
-import com.perl5.lang.perl.psi.*;
-import com.perl5.lang.perl.psi.utils.PerlElementFactory;
-import org.jetbrains.annotations.Nls;
+import consulo.localize.LocalizeValue;
+import consulo.perl5.intention.localize.PerlIntentionLocalize;
+import consulo.project.Project;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Objects;
 
 
 // TODO consulo: upstream descriptionDirectoryName is intentionDescriptions/ForeachToForConverter, Consulo looks up intentionDescriptions/ForeachToForIntention
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "perl5.ForeachToForIntention", categories = {"Perl"}, fileExtensions = "pm")
-public class ForeachToForIntention extends PsiElementBaseIntentionAction {
+public class ForeachToForIntention extends ElementIntentionTool {
   @Override
-  public @NotNull LocalizeValue getText() {
-    return LocalizeValue.localizeTODO(PerlBundle.message("perl.intention.foreach.to.for"));
+  public String getId() {
+    return "perl5.ForeachToForIntention";
+  }
+
+  @Override
+  public Language getLanguage() {
+    return PerlLanguage.INSTANCE;
+  }
+
+  @Override
+  public LocalizeValue[] getGroupPath() {
+    return new LocalizeValue[0];
+  }
+
+  @Override
+  public LocalizeValue getDescription() {
+    return PerlIntentionLocalize.foreachToForDescription();
+  }
+
+  @Override
+  public List<IntentionExample> getExamples() {
+    return List.of(new IntentionExample(
+      PerlFileTypePackage.INSTANCE,
+      PerlIntentionLocalize.foreachToForBefore(),
+      PerlIntentionLocalize.foreachToForAfter()
+    ));
+  }
+
+  @Override
+  public LocalizeValue getName() {
+    return PerlIntentionLocalize.foreachToForName();
   }
 
   private @Nullable PerlForeachCompound getForeachStatement(@NotNull PsiElement element) {
@@ -58,26 +89,28 @@ public class ForeachToForIntention extends PsiElementBaseIntentionAction {
   }
 
   @Override
-  public boolean isAvailable(@NotNull Project project, Editor editor, @NotNull PsiElement element) {
+  @RequiredReadAction
+  protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
     PerlForeachCompound foreachStatement = getForeachStatement(element);
     if (foreachStatement == null) {
-      return false;
+      return null;
     }
     PsiPerlForeachIterator foreachIterator = foreachStatement.getForeachIterator();
     if( foreachIterator == null){
-      return false;
+      return null;
     }
 
     PsiPerlExpr iterableList = foreachStatement.getConditionExpr();
     if( iterableList == null){
-      return false;
+      return null;
     }
 
-    return foreachStatement.getBlock() != null;
+    return foreachStatement.getBlock() != null ? getName() : null;
   }
 
   @Override
-  public void invoke(@NotNull Project project, Editor editor, @NotNull PsiElement element) throws IncorrectOperationException {
+  protected void applyFix(IntentionContext context, PsiElement element) {
+    Project project = context.project();
     PerlForeachCompound foreachStatement = Objects.requireNonNull(getForeachStatement(element));
     PsiPerlForeachIterator foreachIterator = Objects.requireNonNull(foreachStatement.getForeachIterator());
     PsiPerlExpr variableDeclaration = Objects.requireNonNull(foreachIterator.getExpr());
